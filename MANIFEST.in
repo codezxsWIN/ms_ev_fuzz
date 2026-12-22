@@ -1,0 +1,8 @@
+include README.md LICENSE DEPLOY.md Dockerfile .dockerignore
+include PAPER.md SECURITY.md CHANGELOG.md CONTRIBUTING.md
+include lab/LAB.md lab/docker-compose.yml
+global-exclude *.pyc
+global-exclude __pycache__
+prune .venv
+prune dist
+prune report-out

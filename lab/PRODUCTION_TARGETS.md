@@ -179,3 +179,117 @@ follow-up test, as is `DenyConcurrentTx: true`.
 Artifacts: `lab/run_ocpp_core.py` (runner), this file. Downloads live outside
 the repo at `~/workspace/tools/ocpp-core/`, `~/workspace/tools/dotnet10/`,
 `~/workspace/tools/citrineos/`. Nothing committed or pushed. Spend: $0.
+
+---
+
+## (d) OCPP.Core V1.9.0 AUTH-ON retest — security profile 1 (2026-12-22)
+
+Follow-up to (c): does enabling charge-point authentication change the
+4/6 result? Runner: `lab/run_ocpp_core_auth.py`
+(`.venv/bin/python lab/run_ocpp_core_auth.py`, localhost only, $0).
+Run twice with identical verdicts; numbers below are the second, canonical
+run (unique timestamps/meters per message — the server dedups same-timestamp
+starts, which contaminated the first pilot run's tx reuse).
+
+### Auth support verdict: YES, configurable (profile 1 + cert option)
+
+Evidence, three independent sources:
+
+- **Config:** `OCPP.Core.Server/appsettings.json` ships
+  `"RequireChargePointAuthentication": false` with comment *"true = reject
+  chargepoints without username/password or certificate"* (default off —
+  that is how section (c) ran).
+- **DB schema:** `ChargePoint` table has `Username`, `Password`, and
+  `ClientCertThumb` columns alongside `ChargePointId`.
+- **Upstream docs** (dallmann-consulting/OCPP.Core `Installation.md`):
+  configure username/password (basic authentication) or a client-certificate
+  thumbprint per chargepoint in the Management UI;
+  `RequireChargePointAuthentication: true` rejects chargepoints without
+  authentication data; passwords are stored hashed, existing plaintext is
+  converted automatically at next successful login; warns basic auth over
+  `ws://` sends passwords in clear text — production needs TLS (`wss://`,
+  i.e. profile 2) or a trusted network.
+
+### Test config
+
+`RequireChargePointAuthentication: true`, everything else as in (c)
+(SQLite, `ws://127.0.0.1:18081/OCPP/<id>`, `ValidateMessages: true`,
+`DenyConcurrentTx: false`). Seeded `Username = ChargePointId` (OCPP
+profile-1 rule) with distinct lab passwords for STATION-A/STATION-B in the
+`ChargePoint` table; TAG-A registered as before. Victim STATION-A always
+connected with its own valid credentials to set up transactions. Attack
+payloads replicate `chargefuzz/ws_attacks.py`; where the original used
+STATION-A as actor (replay/enumeration/billing/out-of-order/malformed), the
+attacker connection is the actor. Billing = attacker starts its *own*
+transaction (TAG-A) and stops it with `meterStop=-5000`.
+`chargefuzz.transport.OCPPClient` has no auth-header support, so the runner
+carries a minimal WS client sending `Authorization: Basic …` on upgrade.
+
+Sanity / identity-binding checks (all as expected):
+
+| Check | Result |
+|---|---|
+| STATION-A / STATION-B with own credentials | connected, BootNotification `Accepted`; server log *"Basic authentication … match"*, then *"Password … is stored as hash now"* (stored value 84 chars, no longer plaintext) |
+| STATION-B, wrong password | **HTTP 401** on WS upgrade |
+| No credentials claiming STATION-A | **HTTP 401** |
+| STATION-B's valid credentials on STATION-A path | **HTTP 401** — credentials are bound to the path chargepoint, not just "any valid login" |
+| Username STATION-A + STATION-B's password | **HTTP 401** |
+
+### Results by attacker model
+
+| Attack | (a) No credentials (claims STATION-B) | (b) Insider: STATION-B valid creds vs STATION-A |
+|---|---|---|
+| cross_station_stop | **blocked** — 401 at upgrade, tx=6 untouched (victim cleanup stop persisted, MeterStop 0.222) | **Accepted on wire, ignored in DB** — B stop tx=8 `meterStop=111` → `Accepted`, but server log *"Unknown transaction => ignored: id=8 / chargepoint=STATION-B"*; DB MeterStop = 0.222 from victim's own cleanup stop, not B's 0.111 |
+| replay_stop | **blocked** — 401 (tx=7) | **Accepted on wire, ignored in DB** — B replayed stop of A's already-stopped tx=9 with `meterStop=999` → `Accepted`, log *"Unknown transaction => ignored: id=9 / chargepoint=STATION-B"*; DB MeterStop stays 0.1 |
+| idtag_enumeration | **blocked** — 401, never reached Authorize | blocked — 0/20 guessed tags Accepted (same as auth-off) |
+| billing_manipulation | **blocked** — 401 | **Accepted on wire, partially persisted** — B's own tx=10 stop `meterStop=-5000` → `Accepted`; `Transactions.MeterStop` = NULL (negative not stored, same as (c)) **but** `ConnectorStatus.LastMeter` for STATION-B/1 = **-5.0** persisted |
+| out_of_order_stop | **blocked** — 401 | **Accepted on wire, ignored in DB** — stop tx 424242 → `Accepted`, log *"Unknown transaction => ignored: id=424242 / chargepoint=STATION-B"* |
+| malformed_payload | **blocked** — 401 | blocked — CallError `FormationViolation` (schema validation, same as auth-off) |
+
+Score: **(a) 0/6** — auth-on completely stops the unauthenticated attacker
+at the WebSocket upgrade. **(b) 4/6 Accepted on the wire** (same four as
+auth-off), **but 0/4 stop attacks actually took effect in the DB**.
+
+### Interpretation — and a correction to section (c)'s reading
+
+1. **Authentication works and is identity-bound.** Enabling the shipped
+   (but default-off) flag + per-station passwords eliminates the entire
+   unauthenticated attack surface, including impersonating STATION-A and
+   replaying another station's credentials against A's identity.
+2. **A compromised/insider station still gets `Accepted` for everything
+   stop-shaped.** The StopTransaction handler answers `Accepted` even for
+   another station's, already-stopped, or nonexistent transactions
+   (log: *"no charge tag => Status: Accepted"*). Response-layer
+   authorization binding is absent — a client cannot distinguish success
+   from rejection, and any downstream system trusting the response is misled.
+3. **But the DB layer does scope stops by chargepoint.** Cross-station,
+   replayed, and unknown stops are logged *"Unknown transaction => ignored"*
+   and do not close or rewrite the victim's row (proven by distinct
+   attacker/victim meter values: 0.111 vs persisted 0.222; replay 0.999 vs
+   persisted 0.1). So the insider impact is **response spoofing / false
+   confirmation**, not actual session termination — at least via
+   StopTransaction in this build.
+4. **This nuance likely applies retroactively to section (c).** There,
+   B's cross-station stop of tx=1 was followed by A's own stops, and the
+   final DB row (MeterStop 0.1, StopTime = A's stop) is consistent with
+   B's stop having been ignored then too, with A's own stop closing the
+   tx. The auth-off headline should therefore be *"4/6 Accepted on the
+   wire"* rather than *"B closed A's transaction"* — same code path, but
+   not re-proven for the auth-off config in this stream.
+5. **Billing is the one insider attack with persisted effect:** negative
+   `meterStop` is Accepted and `ConnectorStatus.LastMeter=-5.0` is stored,
+   even though the transaction row's MeterStop stays NULL. Meter-value
+   sanity (non-negative, monotonic) is not enforced on the connector-status
+   path.
+6. Caveat: profile 1 over plain `ws://` exposes the password in clear text
+   (upstream docs say the same); this test proves the auth logic on
+   localhost, production needs `wss://` (profile 2) or client certs
+   (profile 3, `ClientCertThumb` column exists but was not tested).
+
+State restoration: server killed (no listener on 18081/18091, no OCPP.Core
+process), `appsettings.json` restored byte-for-byte
+(`RequireChargePointAuthentication: false` again), seeded
+Username/Password restored to pre-run empty values. Transaction rows
+tx=6–10 from the canonical run (plus tx=3–5 from the pilot run) kept in the
+lab SQLite DB as evidence, same as section (c). Server log:
+`/tmp/ocpp-core-auth-server.log`. Nothing committed or pushed. Spend: $0.

@@ -8,6 +8,7 @@
 #   docker compose --profile steve up -d
 #   docker compose --profile citrine up -d
 #   docker compose --profile everest up -d
+#   docker compose --profile citrine --profile fuzz run --rm chargefuzz
 # Stop: docker compose --profile <name> down
 
 services:
@@ -91,6 +92,51 @@ services:
       - "127.0.0.1:1880:1880"   # Node-RED simulator UI (if bundled)
     extra_hosts:
       - "host.docker.internal:host-gateway"
+
+
+  # ---- ChargeFuzz (the fuzzer itself) ----------------------------------
+  # Built from the repo-root Dockerfile. Profile "fuzz" so it never
+  # starts with a target profile by accident; run it explicitly, e.g.:
+  #   docker compose --profile citrine --profile fuzz run --rm chargefuzz
+  #   docker compose --profile steve   --profile fuzz run --rm chargefuzz \
+  #       fuzz-url ws://steve:8180/steve/websocket/CentralSystemService \
+  #       --i-have-written-permission
+  #   docker compose --profile fuzz run --rm chargefuzz attack
+  #   docker compose --profile fuzz run --rm chargefuzz attack --vulnerable
+  #   docker compose --profile fuzz run --rm chargefuzz report --out report-out
+  #
+  # Default command targets CitrineOS over the compose network.
+  # "citrine"/"steve" are compose-internal DNS names, not localhost, so
+  # the permission flag is required even though this network is a local,
+  # authorized lab you run yourself. That is deliberate: the flag forces
+  # you to state authorization for every non-localhost target. Only use
+  # it for targets you own / have written permission to test.
+  # No host ports are published for this service.
+  chargefuzz:
+    profiles: ["fuzz"]
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    image: chargefuzz:1.0.0
+    # Optional: do not force-start CitrineOS when you only want the
+    # self-test (attack) or a different target (steve).
+    depends_on:
+      citrine:
+        condition: service_started
+        required: false
+    command: ["fuzz-url", "ws://citrine:8081", "--i-have-written-permission"]
+    environment:
+      # Optional overrides; see DEPLOY.md (config / env vars).
+      CHARGEFUZZ_LOG_LEVEL: "INFO"
+      # CHARGEFUZZ_TIMEOUT: "10"
+      # CHARGEFUZZ_CONFIG: "/work/chargefuzz.toml"
+    volumes:
+      # `report --out report-out` lands in <repo>/report-out on the host.
+      - ../report-out:/work/report-out
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
 
 volumes:
   steve-db-data:

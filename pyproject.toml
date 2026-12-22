@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,11 +8,46 @@ version = "1.0.0"
 description = "AI-guided OCPP security fuzzer for EV charging lab targets"
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "MIT" }
+license = "MIT"
+authors = [
+    { name = "codezxsWIN" },
+]
+keywords = [
+    "ocpp",
+    "ev-charging",
+    "csms",
+    "fuzzing",
+    "security-testing",
+    "authorization",
+    "websocket",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Information Technology",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Security",
+    "Topic :: Software Development :: Testing",
+]
 dependencies = ["websockets>=12"]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[project.urls]
+Homepage = "https://github.com/codezxsWIN/ms_ev_fuzz"
+Repository = "https://github.com/codezxsWIN/ms_ev_fuzz"
+Issues = "https://github.com/codezxsWIN/ms_ev_fuzz/issues"
 
 [project.scripts]
 chargefuzz = "chargefuzz.__main__:main"
 
+# Explicit single package: every module added under chargefuzz/ (e.g.
+# config.py) is picked up automatically; no per-module list to maintain.
 [tool.setuptools]
 packages = ["chargefuzz"]

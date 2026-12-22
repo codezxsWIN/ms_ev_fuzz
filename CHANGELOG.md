@@ -2,6 +2,20 @@
 
 All notable changes to ChargeFuzz. Dates are when the work landed.
 
+## v1.0.0 (deploy-ready) — 2026-12-22
+
+- Packaging: wheel+sdist, `chargefuzz` console entry point, clean-venv
+  install verified outside the repo. Dockerfile (non-root, slim) +
+  chargefuzz service in lab compose. DEPLOY.md.
+- Hardening: config file + CHARGEFUZZ_* env vars, structured logging,
+  transport timeouts/retries/reconnect, garbage-server resilience,
+  exit codes 0 clean / 1 findings / 2 error, --json output,
+  --i-have-written-permission gate for non-localhost targets.
+- OCPP.Core auth-on retest: 0/6 unauthenticated; insider 4/6 Accepted
+  on wire but stops ignored in DB (negative meter persisted).
+  Headline corrected to "Accepted on the wire".
+- 86 tests passing.
+
 ## v3 (final) — 2026-12-22
 
 - Sequence-level Q-learning agent (`qlearning.py`) + 10-seed benchmark with
@@ -12,7 +26,7 @@ All notable changes to ChargeFuzz. Dates are when the work landed.
   secure, 6/6 succeed vulnerable.
 - Security profiles 0-3 + TLS/mTLS + downgrade probe (`tls_profiles.py`).
 - Production target: OCPP.Core V1.9.0 run locally and fuzzed — 4/6 attacks
-  succeeded. CitrineOS/SteVe blockers documented in
+  Accepted on the wire (see v1.0.0 correction). CitrineOS/SteVe blockers documented in
   lab/PRODUCTION_TARGETS.md.
 - PAPER.md research write-up; README rewritten; 52 tests passing.
 

@@ -175,14 +175,19 @@ configurations and stays silent on TLS-only ones.
   meterStop, out-of-order stop); malformed payload blocked by schema
   validation.
 - OCPP.Core V1.9.0 (production CSMS, shipped defaults, seeded stations/tags):
-  **4/6 succeeded** (cross-station stop — database confirms the victim
-  transaction closed by another station; replay stop; out-of-order stop of
-  a never-started transaction; negative meterStop accepted on the wire,
-  though stored as NULL). Blocked: idTag enumeration (0/20 — tag
-  registration enforced) and malformed payload (FormationViolation).
-  Interpretation: correct schema validation and tag registration coexist
-  with missing transaction-to-station binding. A follow-up run with
-  charge-point authentication enabled is the obvious next experiment.
+  **4/6 Accepted on the wire** (cross-station stop, replay stop,
+  out-of-order stop of a never-started transaction, negative meterStop).
+  Blocked: idTag enumeration (0/20) and malformed payload.
+  Follow-up with charge-point authentication enabled
+  (`RequireChargePointAuthentication`, default off): unauthenticated
+  attacker **0/6** (HTTP 401 at WebSocket upgrade, credentials bound to
+  station identity); insider station with valid credentials still gets
+  **4/6 Accepted on the wire**, but database inspection shows the stop
+  attacks are ignored server-side (lookup scoped by chargepoint; handler
+  always answers Accepted) — impact is false confirmation, plus one
+  persisted effect (negative connector meter, LastMeter=-5.0). This
+  wire-vs-DB nuance also applies to the auth-off run: "Accepted" does
+  not prove the victim transaction was closed by the attacker.
 
 ## 6. Limitations
 

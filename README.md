@@ -12,9 +12,9 @@
 - OCPP 2.0.1 messages + mock CSMS + 6 attacks (6/6 blocked secure, 6/6 succeed vulnerable).
 - Security profiles 0-3: plain ws, ws+basic-auth, wss+basic-auth, wss+mTLS, self-signed/lab-CA generation, and a TLS-downgrade probe.
 - Search: random, mutation, targeted auth-binding, UCB bandit, sequence-level Q-learning. Benchmark (10 seeds, budget 200): targeted test fastest to first bug (3.0 steps), Q-learning 5.3 ± 4.5, random 10.1 ± 11.7; **0 findings on the secure target for every strategy**. Learned strategies do not beat the targeted test on speed — see [BENCHMARK.md](BENCHMARK.md).
-- Real targets fuzzed locally over the wire: mobilityhouse `ocpp` example-pattern CSMS (**5/6 attacks succeeded**, [REAL_TARGET.md](REAL_TARGET.md)) and production OCPP.Core V1.9.0 (**4/6 succeeded**, incl. cross-station stop confirmed in its database; [lab/PRODUCTION_TARGETS.md](lab/PRODUCTION_TARGETS.md)).
+- Real targets fuzzed locally over the wire: mobilityhouse `ocpp` example-pattern CSMS (**5/6 attacks succeeded**, [REAL_TARGET.md](REAL_TARGET.md)) and production OCPP.Core V1.9.0 (**4/6 Accepted on the wire** with auth off; with charge-point auth **on**: 0/6 unauthenticated, insider stops Accepted on wire but ignored in DB, negative meter persisted; [lab/PRODUCTION_TARGETS.md](lab/PRODUCTION_TARGETS.md)).
 - Not yet run: SteVe / CitrineOS / EVerest (need Docker/Java/Postgres — blockers documented; one-command Docker lab in [lab/LAB.md](lab/LAB.md)).
-- 52 tests passing; CI on every push.
+- 86 tests passing. Deploy: see [DEPLOY.md](DEPLOY.md) (pip/Docker/Windows lab).
 
 ## Quick start
 

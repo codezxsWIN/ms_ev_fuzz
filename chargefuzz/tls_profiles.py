@@ -8,9 +8,11 @@ Profiles (OCPP 1.6 security whitepaper):
   3: wss:// TLS + required client certificate (mTLS); Basic auth is also
             enforced if a password/credentials are supplied
 
-Everything here is localhost-only: serve_profile / connect_profile /
-check_downgrade all go through transport.assert_local_url, so this module
-cannot be pointed at a real charger or CSMS. Certificates are throwaway
+Everything here is localhost-only by default: serve_profile /
+connect_profile / check_downgrade all go through
+transport.assert_local_url, so this module cannot be pointed at a real
+charger or CSMS unless a caller explicitly passes allow_remote=True
+(the CLI only does that behind --i-have-written-permission). Certificates are throwaway
 lab material generated with the openssl CLI (the `cryptography` package is
 not a dependency); never reuse them outside a local test.
 """
@@ -250,7 +252,8 @@ def server_port(server):
 
 
 async def connect_profile(url, station_id, password=None, username=None,
-                          verify=True, client_cert=None, timeout=5.0):
+                          verify=True, client_cert=None, timeout=5.0,
+                          allow_remote=False):
     """Connect as a charge point; returns transport.OCPPClient.
 
     url is the base (ws://127.0.0.1:PORT or wss://...); station_id is
@@ -261,7 +264,7 @@ async def connect_profile(url, station_id, password=None, username=None,
     cert/CA, verify=False disables verification (lab probing only).
     client_cert is a CertBundle for profile-3 mTLS.
     """
-    assert_local_url(url)
+    assert_local_url(url, allow_remote=allow_remote)
     full_url = f"{url.rstrip('/')}/{quote(station_id, safe='')}"
     headers = {}
     if password is not None:
@@ -292,12 +295,15 @@ async def connect_profile(url, station_id, password=None, username=None,
         ssl=ssl_context,
         proxy=None,
         open_timeout=timeout,
+        close_timeout=min(timeout, 5.0),
     )
-    return OCPPClient(websocket, station_id)
+    return OCPPClient(websocket, station_id, url=url, timeout=timeout,
+                      allow_remote=allow_remote)
 
 
 async def check_downgrade(host, port, station_id="downgrade-probe",
-                          password=None, required_profile=2, timeout=3.0):
+                          password=None, required_profile=2, timeout=3.0,
+                          allow_remote=False):
     """Probe whether a target that should require TLS accepts plaintext ws.
 
     Returns a finding dict if a plain ws connection to host:port is
@@ -309,7 +315,7 @@ async def check_downgrade(host, port, station_id="downgrade-probe",
     if required_profile < 2:
         return None
     base_url = _host_url("ws", host, port)
-    assert_local_url(base_url)
+    assert_local_url(base_url, allow_remote=allow_remote)
     probe_url = f"{base_url}/{quote(station_id, safe='')}"
 
     def finding(evidence):
@@ -329,7 +335,8 @@ async def check_downgrade(host, port, station_id="downgrade-probe",
 
     try:
         client = await connect_profile(
-            base_url, station_id, password=password, timeout=timeout)
+            base_url, station_id, password=password, timeout=timeout,
+            allow_remote=allow_remote)
     except Exception as exc:  # noqa: BLE001 - probe: classify, don't raise
         status = getattr(getattr(exc, "response", None), "status_code", None)
         if status is None:
