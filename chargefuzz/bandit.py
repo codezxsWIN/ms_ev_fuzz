@@ -121,7 +121,7 @@ def run_bandit_campaign(secure=True, seed=0, budget=200):
             resp = csms.handle(station, msg)
             if resp[0] == CALLRESULT and open_tx[other] and tx_id in open_tx[other]:
                 finding = {
-                    "kind": "cross_station_stop_accepted",
+                    "kind": "cross_station_stop",
                     "step": step,
                     "detail": f"{station} stopped {other}'s transaction {tx_id}",
                     "sequence": [arm]
@@ -157,7 +157,7 @@ def run_bandit_campaign(secure=True, seed=0, budget=200):
                 resp = csms.handle(station, msg)
             if tx_id is not None and resp[0] == CALLRESULT:
                 finding = {
-                    "kind": "replay_stop_accepted",
+                    "kind": "replay_stop",
                     "step": step,
                     "detail": f"Replay stop of already-stopped transaction {tx_id} accepted",
                     "sequence": [arm]
@@ -173,8 +173,6 @@ def run_bandit_campaign(secure=True, seed=0, budget=200):
         if finding:
             findings.append(finding)
             reward = 1.0
-        elif False:
-            reward = 0.2
         elif resp[0] == CALLRESULT:
             reward = 0.01
         else:

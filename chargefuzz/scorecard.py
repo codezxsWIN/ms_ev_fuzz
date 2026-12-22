@@ -44,8 +44,10 @@ def build_scorecard(campaign_results: List[Dict[str, Any]]) -> List[Dict[str, An
         elif cid == "CF-04":
             if max_actions >= 5:
                 status, evidence = "PASS", f"Maximum actions covered in a run: {max_actions}"
+            elif campaign_results:
+                status, evidence = "FAIL", f"Maximum actions covered in a run: {max_actions} (<5)"
             else:
-                status, evidence = "NOT TESTED", f"Maximum actions covered in a run: {max_actions} (<5)"
+                status, evidence = "NOT TESTED", "No campaign results"
         else:
             status, evidence = "NOT TESTED", "Unknown control"
         scorecard.append({"id": cid, "title": c["title"], "plain": c["plain"], "status": status, "evidence": evidence})

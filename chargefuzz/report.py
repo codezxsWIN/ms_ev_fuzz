@@ -29,6 +29,11 @@ _SEVERITY_MAP = {
     "session_displacement": "medium",
     "idtag_enumeration": "medium",
     "double_start": "medium",
+    "unknown_tx_stop": "medium",
+    "out_of_order_stop": "medium",
+    "malformed_payload": "low",
+    "invalid_tag_start": "high",
+    "invalid_tag_authorized": "medium",
 }
 
 _LEVEL_MAP = {"high": "error", "medium": "warning", "low": "note"}
@@ -230,7 +235,7 @@ def render_html(data):
     secure_ok = _int(summary.get("attacks_succeeded_secure"))
     attacks_total = _int(summary.get("attacks_total"))
     note = summary.get("generated_note", "")
-    hardened = secure_ok == 0
+    hardened = bool(summary) and attacks_total > 0 and secure_ok == 0
     verdict = "Hardened" if hardened else 'Exposed<span class="fail">.</span>'
     passed = sum(1 for c in controls
                  if str(c.get("status", "")).upper() == "PASS")

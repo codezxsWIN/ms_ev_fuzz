@@ -222,7 +222,9 @@ async def serve_profile(host, port, csms, profile, password=None,
             async for raw in websocket:
                 try:
                     msg = json.loads(raw)
-                except json.JSONDecodeError:
+                    if not isinstance(msg, list) or len(msg) != 4:
+                        raise ValueError("frame must be a 4-element list")
+                except (json.JSONDecodeError, UnicodeDecodeError, ValueError):
                     await websocket.send(json.dumps(
                         [4, "unknown", "FormationViolation",
                          "invalid JSON", {}]))

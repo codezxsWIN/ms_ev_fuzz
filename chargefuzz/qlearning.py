@@ -209,7 +209,7 @@ def run_qlearning_campaign(secure=True, seed=0, budget=200):
                         f"{STATION_A} stopped {STATION_B}'s transaction {target_tx}")
             elif action == "replay_stop" and accepted:
                 add_finding(
-                    "replay_stop_accepted",
+                    "replay_stop",
                     f"Replay stop of already-stopped transaction {target_tx} accepted")
 
         transition = (s, action, resp_class)

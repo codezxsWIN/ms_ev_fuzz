@@ -67,3 +67,13 @@ mode: auto, NO hurry. stop: both verified with evidence.
 ## Open loops
 - [x] Iter 5/6 direction implemented, critique rounds, clone test pass
 - [x] Tests 94/94, banned grep 0, push verified (below)
+
+## Validation objective (Zack 21:16 IST)
+Checker model grills every file/functionality; different model validates
+findings+fixes. Checker=Nemotron free (+Gemini batch 5 on timeout),
+Validator=Qwen3.8-27B Groq free. Full record: AUDIT.md.
+- Grill: 5 batches, all modules/tests/docs/lab/packaging.
+- Triage: 12 verified fixes applied (replay multi-tx, kind canonicalisation,
+  benchmark parity, report HARDENED evidence, oracle wiring, transport/TLS
+  hardening...), hallucinations rejected with reasons in AUDIT.md.
+- Tests 94/94 after fixes. $0.

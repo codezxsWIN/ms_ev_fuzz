@@ -348,7 +348,7 @@ _PAGE_HTML = """
           <button type="button" class="chip" data-strategy="bandit" aria-pressed="false">bandit</button>
         </div></div>
       <div class="field"><label class="micro" for="cf-budget">Budget · <output id="cf-budget-out" for="cf-budget">200</output> steps</label>
-        <input type="range" id="cf-budget" min="10" max="1000" step="10" value="200"></div>
+        <input type="range" id="cf-budget" min="10" max="2000" step="10" value="200"></div>
       <div class="field"><label class="micro" for="cf-seed">Seed</label>
         <input type="number" id="cf-seed" value="0" step="1"></div>
       <button type="button" class="btn" id="cf-run-campaign">Run campaign</button>

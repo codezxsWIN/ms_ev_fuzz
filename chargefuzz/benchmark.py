@@ -25,7 +25,7 @@ def _mean_sd(values):
     return mean, sd
 
 
-def run_benchmark(seeds=(0, 1, 2, 3, 4), budget=200, strategies=STRATEGIES):
+def run_benchmark(seeds=(0, 1, 2, 3, 4), budget=200, strategies=BENCHMARK_STRATEGIES):
     rows = []
     for strategy in strategies:
         for secure in (True, False):

@@ -104,7 +104,8 @@ class OCPPClient:
         when every attempt fails.
         """
         assert_local_url(url, allow_remote=allow_remote)
-        full_url = f"{url.rstrip('/')}/{station_id}"
+        from urllib.parse import quote as _q
+        full_url = f"{url.rstrip('/')}/{_q(str(station_id), safe='')}"
         last_exc = None
         for attempt in range(retries + 1):
             try:
@@ -166,7 +167,10 @@ class OCPPClient:
         """
         timeout = self.timeout if timeout is None else timeout
         msg_id = uuid4().hex
-        message = json.dumps([2, msg_id, action, payload])
+        try:
+            message = json.dumps([2, msg_id, action, payload])
+        except (TypeError, ValueError) as exc:
+            raise ChargeFuzzError(f"payload not JSON-serializable: {exc}") from exc
         try:
             await self.websocket.send(message)
         except (ConnectionClosed, OSError, WebSocketException) as exc:

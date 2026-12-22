@@ -112,9 +112,9 @@ def test_benchmark_rows(base_url):
     assert status == 200
     assert data["budget"] == 30
     rows = data["rows"]
-    assert len(rows) == 8  # 4 strategies x secure/vulnerable
+    assert len(rows) == 10  # 5 strategies x secure/vulnerable
     assert {r["strategy"] for r in rows} == {
-        "random", "mutation", "auth-binding", "bandit"}
+        "random", "mutation", "auth-binding", "bandit", "qlearning"}
     secure_rows = [r for r in rows if r["secure"]]
     assert all(r["total_findings"] == 0 for r in secure_rows)
 

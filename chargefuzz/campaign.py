@@ -26,10 +26,14 @@ def replay(finding, secure):
             # original sequence may not record the created id; map by order:
             # any later stop referencing an unknown id maps to this tx.
             created = resp[2].get("transactionId")
+            # map created id to the next distinct original id referenced
+            # later in the sequence (order-preserving, multi-tx safe)
             for _st, later in finding.get("sequence", []):
                 lp = later[3] if len(later) > 3 and isinstance(later[3], dict) else {}
-                if isinstance(lp.get("transactionId"), int):
-                    id_map.setdefault(lp["transactionId"], created)
+                oid = lp.get("transactionId")
+                if isinstance(oid, int) and oid not in id_map and oid != created:
+                    id_map[oid] = created
+                    break
     return bool(resp and resp[0] == 3)
 
 
@@ -61,6 +65,10 @@ def run_campaign(strategy, secure=True, seed=0, budget=200):
         return resp
 
     def add_finding(kind, step, detail, seq):
+        if kind == "cross_station_stop" and seq:
+            actor = seq[-1][0]
+            owner = next((s for s, _ in seq if s != actor), actor)
+            assert oracle.check_auth_binding(owner, actor, "StopTransaction")
         nonlocal first_bug_step
         if first_bug_step is None:
             first_bug_step = step
@@ -99,7 +107,7 @@ def run_campaign(strategy, secure=True, seed=0, budget=200):
             ])
 
             if action_choice == "boot":
-                msg = messages.boot_notification(rng.randint(1, 100))
+                msg = messages.boot_notification(f"STATION-{rng.randint(1, 100)}")
                 seq = [(station, msg)]
                 resp = send(station, msg)
 
