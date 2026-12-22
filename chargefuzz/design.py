@@ -1,9 +1,9 @@
-"""ChargeFuzz design system: an instrument readout, not a landing page.
+"""ChargeFuzz design system, in the Hermes language.
 
-Flat warm paper, ink black, one safety-orange accent reserved for
-failures. No gradients, no glass, no glow, no rounded cards. Hairline
-rules, numbered sections, tabular monospace data, tables first.
-The one signature element is a line-art Type-2 connector pin diagram.
+Saturated cobalt flat field, huge serif display type, engraved radiating
+line-art Type-2 connector, tiny mono labels, white slabs for data.
+Safety orange only on failures. No gradients, glass, glow or rounded
+cards — banned-element grep must stay zero.
 Shared by the HTML report and the live dashboard.
 """
 
