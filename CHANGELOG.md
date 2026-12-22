@@ -2,6 +2,20 @@
 
 All notable changes to ChargeFuzz. Dates are when the work landed.
 
+## v1.1.0 (UI) — 2026-12-22
+
+- New live dashboard: `chargefuzz ui` (stdlib HTTP server, localhost
+  only) — secure/vulnerable toggle, attack suite with live verdict
+  cards, campaign runner with strategy picker, benchmark bars, SS 722
+  scorecard. JSON API: /api/health, /api/strategies, /api/attacks,
+  /api/campaign, /api/benchmark, /api/scorecard.
+- HTML report redesigned ("volt arc" design system in
+  `chargefuzz/design.py`): dark aurora glass dashboard, verdict hero
+  (HARDENED/EXPOSED), score gauge, severity-glow findings with
+  expandable PoC sequences, animated benchmark, print stylesheet.
+  Fully self-contained/offline, no external dependencies.
+- 94 tests passing.
+
 ## v1.0.0 (deploy-ready) — 2026-12-22
 
 - Packaging: wheel+sdist, `chargefuzz` console entry point, clean-venv

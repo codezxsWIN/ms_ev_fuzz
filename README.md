@@ -14,7 +14,25 @@
 - Search: random, mutation, targeted auth-binding, UCB bandit, sequence-level Q-learning. Benchmark (10 seeds, budget 200): targeted test fastest to first bug (3.0 steps), Q-learning 5.3 ± 4.5, random 10.1 ± 11.7; **0 findings on the secure target for every strategy**. Learned strategies do not beat the targeted test on speed — see [BENCHMARK.md](BENCHMARK.md).
 - Real targets fuzzed locally over the wire: mobilityhouse `ocpp` example-pattern CSMS (**5/6 attacks succeeded**, [REAL_TARGET.md](REAL_TARGET.md)) and production OCPP.Core V1.9.0 (**4/6 Accepted on the wire** with auth off; with charge-point auth **on**: 0/6 unauthenticated, insider stops Accepted on wire but ignored in DB, negative meter persisted; [lab/PRODUCTION_TARGETS.md](lab/PRODUCTION_TARGETS.md)).
 - Not yet run: SteVe / CitrineOS / EVerest (need Docker/Java/Postgres — blockers documented; one-command Docker lab in [lab/LAB.md](lab/LAB.md)).
-- 86 tests passing. Deploy: see [DEPLOY.md](DEPLOY.md) (pip/Docker/Windows lab).
+- 94 tests passing. Deploy: see [DEPLOY.md](DEPLOY.md) (pip/Docker/Windows lab).
+
+## Dashboard & report UI
+
+```bash
+.venv/bin/python -m chargefuzz ui        # http://127.0.0.1:8766/
+.venv/bin/python -m chargefuzz report --out report-out
+```
+
+Live dashboard (localhost only): secure/vulnerable toggle, one-click attack
+suite with live verdict cards, AI-guided campaign runner, benchmark bars,
+SS 722 scorecard — single self-contained page, no CDN, works offline.
+The HTML report shares the same "volt arc" design system: verdict hero,
+score gauge, severity-glow findings with expandable proof-of-concept
+sequences, animated benchmark, print stylesheet.
+
+![ChargeFuzz live dashboard](docs/dashboard.png)
+
+![ChargeFuzz HTML report](docs/report.png)
 
 ## Quick start
 

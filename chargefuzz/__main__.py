@@ -117,6 +117,11 @@ def build_parser():
     rp = add("report", help="HTML + SARIF + JSON report from a local lab run")
     rp.add_argument("--out", default="report-out", help="output directory")
     rp.add_argument("--budget", type=int, default=200)
+
+    ui = add("ui", help="serve the live dashboard on localhost")
+    ui.add_argument("--port", type=int, default=8766)
+    ui.add_argument("--host", default="127.0.0.1",
+                    help="bind host (loopback only)")
     return p
 
 
@@ -214,6 +219,16 @@ def _dispatch(a, cfg):
                 print(f"Wrote {path}")
         # Report generation is not a scan verdict (it demos vulnerable
         # findings by design); success = 0. See module docstring.
+        return 0
+
+    if a.cmd == "ui":
+        if not (0 <= a.port <= 65535):
+            raise ValueError(f"--port must be 0-65535, got {a.port}")
+        from .ui import serve_ui
+        try:
+            serve_ui(host=a.host, port=a.port)
+        except KeyboardInterrupt:
+            logger.info("ui stopped by user")
         return 0
 
     if a.cmd == "fuzz-url":
