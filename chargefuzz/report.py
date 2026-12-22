@@ -130,14 +130,7 @@ def build_demo_data(budget=200):
 
 
 
-from chargefuzz.design import (
-    DESIGN_CSS,
-    mark_svg,
-    score_gauge_svg,
-    severity_pill,
-    status_pill,
-    volt_arc_svg,
-)
+from chargefuzz.design import DESIGN_CSS, connector_svg, mark
 
 
 def _num(value, default=0):
@@ -161,12 +154,34 @@ def _fmt(value):
     return f"{v:.2f}".rstrip("0").rstrip(".") or "0"
 
 
-def _bar_chart(rows):
-    """SVG column chart: mean steps to first bug, vulnerable target only.
+def _short_detail(text):
+    import re
+    return re.sub(r"[0-9a-f]{16,}", lambda m: m.group(0)[:8] + "…", str(text))
 
-    One gradient <rect> per vulnerable row; lower = the fuzzer found a
-    bug faster. Returns '' when there are no vulnerable rows.
-    """
+
+def _transcript(sequence):
+    """PoC as a raw protocol transcript: one frame per line."""
+    lines = []
+    for i, entry in enumerate(sequence or []):
+        try:
+            station, frame = entry[0], entry[1]
+        except (TypeError, IndexError):
+            station, frame = "?", entry
+        action = ""
+        if isinstance(frame, (list, tuple)) and len(frame) >= 3 and frame[0] == 2:
+            action = str(frame[2])
+        payload = json.dumps(frame, separators=(",", ":"))
+        cls = ' class="bad"' if action in (
+            "StopTransaction", "TransactionEvent") else ""
+        lines.append(
+            f'<span class="t">t+{i:02d}</span>  {html.escape(str(station)):<12}'
+            f'<span{cls}>{html.escape(payload)}</span>'
+        )
+    return "\n".join(lines) or '<span class="t">(no frames recorded)</span>'
+
+
+def _bar_chart(rows):
+    """Flat ink SVG bars: mean steps to first bug, vulnerable target."""
     vuln = [r for r in (rows or []) if not r.get("secure", True)]
     if not vuln:
         return ""
@@ -174,96 +189,28 @@ def _bar_chart(rows):
     vals = [0.0 if r.get("mean_first_bug_step") is None
             else _num(r.get("mean_first_bug_step")) for r in vuln]
     max_v = max(vals) if vals else 0.0
-
-    width, height = 720, 330
-    left, right, top, bottom = 34, 18, 44, 52
-    plot_w = width - left - right
-    plot_h = height - top - bottom
-    slot = plot_w / len(vuln)
-    bar_w = min(92.0, slot * 0.56)
-
-    parts = [
-        f'<svg class="cf-chart" viewBox="0 0 {width} {height}" role="img" '
-        'aria-label="Mean steps to first bug on the vulnerable target, '
-        'lower is faster">',
-        "<defs>",
-        '<linearGradient id="cf-bar-grad" x1="0" y1="1" x2="0" y2="0">',
-        '<stop offset="0%" stop-color="#7c3aed"/>',
-        '<stop offset="62%" stop-color="#22d3ee"/>',
-        '<stop offset="100%" stop-color="#a3e635"/>',
-        "</linearGradient>",
-        "</defs>",
-    ]
-    # dashed gridlines at 25/50/75/100% of max
-    for frac in (0.25, 0.5, 0.75, 1.0):
-        y = top + plot_h * (1 - frac)
-        parts.append(
-            f'<line class="cf-chart-grid" x1="{left}" y1="{y:.1f}" '
-            f'x2="{width - right}" y2="{y:.1f}"/>'
-        )
-    baseline = top + plot_h
-    parts.append(
-        f'<line x1="{left}" y1="{baseline}" x2="{width - right}" y2="{baseline}" '
-        'stroke="rgba(255,255,255,.22)" stroke-width="1"/>'
-    )
+    width, row_h, label_w = 720, 34, 150
+    height = row_h * len(vuln) + 8
+    fastest = min((v for v in vals if v > 0), default=0.0)
+    parts = [f'<svg viewBox="0 0 {width} {height}" width="100%" role="img" '
+             'aria-label="Mean steps to first bug, vulnerable target">']
     for i, (row, value) in enumerate(zip(vuln, vals)):
-        h = (value / max_v * plot_h) if max_v else 0.0
-        h = max(h, 3.0)  # keep a visible sliver for 0 / n/a
-        x = left + slot * i + (slot - bar_w) / 2
-        y = baseline - h
-        delay = f"{i * 0.12:.2f}s"
-        parts.append(
-            f'<rect class="cf-bar" x="{x:.1f}" y="{y:.1f}" width="{bar_w:.1f}" '
-            f'height="{h:.1f}" rx="9" fill="url(#cf-bar-grad)" '
-            f'style="animation-delay:{delay}"/>'
-        )
-        # lime spark cap on top of each bar
-        parts.append(
-            f'<circle cx="{x + bar_w / 2:.1f}" cy="{y:.1f}" r="3.5" fill="#a3e635"/>'
-        )
+        y = i * row_h + 4
+        w = (value / max_v * (width - label_w - 70)) if max_v else 0.0
+        w = max(w, 2.0)
+        fill = "#ff4d00" if value == fastest and value > 0 else "#141310"
         label = "n/a" if row.get("mean_first_bug_step") is None else _fmt(value)
         parts.append(
-            f'<text class="cf-chart-value" x="{x + bar_w / 2:.1f}" y="{y - 14:.1f}" '
-            f'text-anchor="middle">{esc(label)}</text>'
-        )
-        parts.append(
-            f'<text class="cf-chart-label" x="{x + bar_w / 2:.1f}" '
-            f'y="{baseline + 26}" text-anchor="middle">'
-            f'{esc(row.get("strategy", ""))}</text>'
+            f'<text x="0" y="{y + 17}" font-family="monospace" font-size="12" '
+            f'fill="#141310">{esc(row.get("strategy", ""))}</text>'
+            f'<rect x="{label_w}" y="{y + 4}" width="{w:.1f}" height="14" fill="{fill}"/>'
+            f'<text x="{label_w + w + 10:.1f}" y="{y + 17}" font-family="monospace" '
+            f'font-size="12" fill="#141310">{esc(label)}</text>'
+            f'<line x1="0" y1="{y + row_h - 2}" x2="{width}" y2="{y + row_h - 2}" '
+            'stroke="#c9c4b6" stroke-width="1"/>'
         )
     parts.append("</svg>")
     return "".join(parts)
-
-
-def _css_bars(rows):
-    """Animated CSS bars mirroring the chart (vulnerable rows only)."""
-    vuln = [r for r in (rows or []) if not r.get("secure", True)]
-    if not vuln:
-        return ""
-    esc = lambda v: html.escape(str(v))
-    vals = [0.0 if r.get("mean_first_bug_step") is None
-            else _num(r.get("mean_first_bug_step")) for r in vuln]
-    max_v = max(vals) if vals else 0.0
-    out = ['<div class="cf-micro" style="margin-bottom:2px">'
-           "Steps to first bug &middot; vulnerable</div>"]
-    for row, value in zip(vuln, vals):
-        pct = (value / max_v * 100.0) if max_v else 0.0
-        pct = max(pct, 2.0)
-        label = "n/a" if row.get("mean_first_bug_step") is None else _fmt(value)
-        out.append(
-            '<div class="cf-bar-row">'
-            f'<span class="cf-bar-name">{esc(row.get("strategy", ""))}</span>'
-            '<span class="cf-bar-track">'
-            f'<span class="cf-bar-fill" style="--w:{pct:.1f}%;display:block"></span>'
-            "</span>"
-            f'<span class="cf-bar-val">{esc(label)}</span>'
-            "</div>"
-        )
-    out.append(
-        '<p class="cf-stat-sub" style="margin:2px 0 0">Shorter bar = bug found '
-        "in fewer steps. Auth-binding strategies should win this race.</p>"
-    )
-    return "".join(out)
 
 
 def render_html(data):
@@ -277,237 +224,176 @@ def render_html(data):
     esc = lambda v: html.escape(str(v))
 
     total = _int(summary.get("total_findings", len(findings)))
-    high = _int(summary.get("high"))
-    medium = _int(summary.get("medium"))
+    high = _int(summary.get("high")); medium = _int(summary.get("medium"))
     low = _int(summary.get("low"))
     vuln_ok = _int(summary.get("attacks_succeeded_vulnerable"))
     secure_ok = _int(summary.get("attacks_succeeded_secure"))
     attacks_total = _int(summary.get("attacks_total"))
     note = summary.get("generated_note", "")
-
-    # ---- verdict + score -------------------------------------------------
     hardened = secure_ok == 0
-    verdict = "HARDENED" if hardened else "EXPOSED"
-    verdict_cls = "cf-verdict--hardened" if hardened else "cf-verdict--exposed"
-    if controls:
-        passed = sum(1 for c in controls
-                     if str(c.get("status", "")).upper() == "PASS")
-        score = passed / len(controls) * 100.0
-        score_why = (f"{passed} of {len(controls)} SS 722 controls passing "
-                     "on the hardened lab target.")
-        score_cap = "controls pass"
-    elif attacks_total:
-        blocked = max(attacks_total - secure_ok, 0)
-        score = blocked / attacks_total * 100.0
-        score_why = (f"{blocked} of {attacks_total} attacks blocked on the "
-                     "hardened lab target.")
-        score_cap = "attacks blocked"
-    else:
-        score, score_cap = 100.0, "no attacks run"
-        score_why = "No controls or attacks in this run yet."
+    verdict = "Hardened" if hardened else 'Exposed<span class="fail">.</span>'
+    passed = sum(1 for c in controls
+                 if str(c.get("status", "")).upper() == "PASS")
     if hardened:
-        lede = (f"<strong>{vuln_ok} of {attacks_total} attacks</strong> broke the "
-                f"vulnerable target. <strong>Zero</strong> broke the hardened "
-                "one. The arc held.")
+        lede = (f"<b>{vuln_ok} of {attacks_total} attacks</b> broke the vulnerable "
+                f"target. <b>Zero</b> broke the hardened one. Authorization "
+                "binding held on every named attack in this run.")
     else:
-        lede = (f"<strong>{secure_ok} of {attacks_total} attacks</strong> still "
-                "broke the hardened target. The arc is leaking — findings "
-                "below show exactly where.")
+        lede = (f"<b>{secure_ok} of {attacks_total} attacks</b> broke the hardened "
+                "target. Each one is listed below with the exact frame "
+                "sequence that did it.")
 
-    # ---- stat rail -------------------------------------------------------
-    def stat(label, value, sub, cls="", delay=""):
-        return (
-            f'<div class="cf-card cf-card--hover cf-stat {cls} cf-rise {delay}">'
-            f'<div class="cf-micro">{esc(label)}</div>'
-            f'<div class="cf-stat-num">{value}</div>'
-            f'<div class="cf-stat-sub">{esc(sub)}</div></div>'
-        )
+    readout_rows = [
+        ("Findings", str(total), False),
+        ("High / med / low", f"{high} / {medium} / {low}", False),
+        ("Vulnerable target", f"{vuln_ok}/{attacks_total} succeeded", vuln_ok > 0),
+        ("Hardened target", f"{secure_ok}/{attacks_total} succeeded", secure_ok > 0),
+        ("SS 722 controls", f"{passed}/{len(controls)} pass" if controls else "—",
+         bool(controls) and passed < len(controls)),
+    ]
+    readout = "".join(
+        f'<div class="row"><dt>{esc(k)}</dt>'
+        f'<dd class="{"fail" if bad else ""}">{esc(v)}</dd></div>'
+        for k, v, bad in readout_rows)
 
-    stats = "".join([
-        stat("Findings", total, "distinct bug classes proven", delay="cf-d1"),
-        stat("High", high, "session / billing takeover", "cf-stat--high", "cf-d2"),
-        stat("Medium", medium, "replay & displacement", "cf-stat--medium", "cf-d3"),
-        stat("Low", low, "hardening gaps", "cf-stat--low", "cf-d4"),
-        stat("Vuln. target", f"{vuln_ok}<small>/{attacks_total}</small>",
-             "attacks succeeded", delay="cf-d5"),
-        stat("Hardened", f"{secure_ok}<small>/{attacks_total}</small>",
-             "attacks succeeded", "cf-stat--low" if hardened else "cf-stat--high",
-             "cf-d5"),
-    ])
-
-    # ---- findings --------------------------------------------------------
     if findings:
-        cards = []
+        rows = []
         for i, f in enumerate(findings, 1):
-            poc = esc(json.dumps(f.get("sequence", []), indent=2))
-            cards.append(
-                '<article class="cf-card cf-finding cf-rise">'
-                '<div class="cf-finding-head">'
-                f'<div class="cf-finding-idx">{i:02d}</div>'
-                '<div class="cf-finding-main">'
-                f'<div class="cf-micro">{esc(f.get("id", ""))} &middot; '
-                f'{esc(f.get("kind", ""))}</div>'
-                f'<h3 class="cf-finding-title">{esc(f.get("title", ""))}</h3>'
-                f'<p class="cf-finding-detail">{esc(f.get("detail", ""))}</p>'
-                "</div>"
-                f'<div class="cf-finding-meta">{severity_pill(f.get("severity"))}</div>'
-                "</div>"
-                '<details class="cf-poc"><summary>Proof of concept'
-                " &middot; replay sequence</summary>"
-                f"<pre>{poc}</pre></details>"
-                "</article>"
-            )
-        findings_html = f'<div class="cf-findings">{"".join(cards)}</div>'
-    else:
+            sev = str(f.get("severity", "low"))
+            rows.append(
+                "<tr>"
+                f'<td class="num">{i:02d}</td>'
+                f'<td><b>{esc(f.get("title", ""))}</b><br>'
+                f'<span class="kind">{esc(f.get("id", ""))} · {esc(f.get("kind", ""))}</span>'
+                f'<div class="detail">{esc(_short_detail(f.get("detail", "")))}</div>'
+                "<details><summary>Frame transcript</summary>"
+                f'<div class="transcript">{_transcript(f.get("sequence", []))}</div>'
+                "</details></td>"
+                f'<td><span class="sev sev-{esc(sev)}">{esc(sev)}</span></td>'
+                f'<td>{mark(False, "", "PROVEN")}</td>'
+                "</tr>")
         findings_html = (
-            '<div class="cf-card cf-empty"><span class="cf-micro">All quiet</span>'
-            "No findings in this run — nothing broke, on either target.</div>"
-        )
+            "<table><caption class=\"micro\">Table 1 — Proven findings, "
+            "replayable</caption><thead><tr><th class=\"num\">№</th>"
+            "<th>Finding</th><th>Severity</th><th>Result</th></tr></thead>"
+            f'<tbody>{"".join(rows)}</tbody></table>')
+    else:
+        findings_html = ('<div class="empty"><b>No findings</b>Nothing broke, '
+                         "on either target, in this run.</div>")
 
-    # ---- controls --------------------------------------------------------
     if controls:
-        cards = []
+        rows = []
         for c in controls:
             status = str(c.get("status", "NOT TESTED")).upper()
-            cls = {"PASS": "cf-control--pass", "FAIL": "cf-control--fail"}.get(status, "")
-            cards.append(
-                f'<article class="cf-card cf-card--hover cf-control {cls} cf-rise">'
-                '<div class="cf-control-top">'
-                f'<span class="cf-control-id">{esc(c.get("id", ""))}</span>'
-                f"{status_pill(status)}</div>"
-                f'<h3 class="cf-control-title">{esc(c.get("title", ""))}</h3>'
-                f'<p class="cf-control-plain">{esc(c.get("plain", ""))}</p>'
-                f'<div class="cf-control-evidence">{esc(c.get("evidence", ""))}</div>'
-                "</article>"
-            )
-        controls_html = f'<div class="cf-controls">{"".join(cards)}</div>'
-    else:
+            rows.append(
+                "<tr>"
+                f'<td class="mono">{esc(c.get("id", ""))}</td>'
+                f'<td><b>{esc(c.get("title", ""))}</b>'
+                f'<div class="detail">{esc(c.get("plain", ""))}</div></td>'
+                f'<td class="detail">{esc(c.get("evidence", ""))}</td>'
+                f'<td>{mark(status == "PASS", "PASS", status)}</td>'
+                "</tr>")
         controls_html = (
-            '<div class="cf-card cf-empty"><span class="cf-micro">Not scored</span>'
-            "No SS 722 controls were evaluated in this run.</div>"
-        )
-
-    # ---- benchmark -------------------------------------------------------
-    chart = _bar_chart(benchmark)
-    bars = _css_bars(benchmark)
-    if chart:
-        bench_visual = (
-            '<div class="cf-bench-grid">'
-            '<div class="cf-card cf-chart-card cf-rise">'
-            '<div class="cf-micro">Mean steps to first bug &middot; '
-            "vulnerable target &middot; lower = faster</div>"
-            f"{chart}</div>"
-            f'<div class="cf-card cf-bars cf-rise cf-d2">{bars}</div>'
-            "</div>"
-        )
+            "<table><caption class=\"micro\">Table 2 — SS 722 controls, "
+            "lab self-assessment</caption><thead><tr><th>ID</th><th>Control</th>"
+            "<th>Evidence</th><th>Status</th></tr></thead>"
+            f'<tbody>{"".join(rows)}</tbody></table>')
     else:
-        bench_visual = (
-            '<div class="cf-card cf-empty" style="margin-bottom:16px">'
-            '<span class="cf-micro">No vulnerable runs</span>'
-            "Benchmark the vulnerable target to see which strategy finds "
-            "bugs fastest.</div>"
-        )
+        controls_html = ('<div class="empty"><b>Not scored</b>No SS 722 '
+                         "controls were evaluated in this run.</div>")
+
+    chart = _bar_chart(benchmark)
+    bench_html = ""
+    if chart:
+        bench_html += (
+            '<p class="micro" style="margin:14px 0 4px">Fig. 1 — Mean steps to '
+            "first bug, vulnerable target. Shorter is faster; orange is fastest.</p>"
+            + chart)
     if benchmark:
         rows = []
         for r in benchmark:
-            secure = bool(r.get("secure"))
-            target = ('<span class="cf-pill cf-pill--cyan">Secure</span>' if secure
-                      else '<span class="cf-pill cf-pill--violet">Vulnerable</span>')
             rows.append(
                 "<tr>"
-                f'<td class="cf-cell-strong">{esc(r.get("strategy", ""))}</td>'
-                f"<td>{target}</td>"
-                f'<td class="cf-cell-num">{esc(_fmt(r.get("runs")))}</td>'
-                f'<td class="cf-cell-num">{esc(_fmt(r.get("total_findings")))}</td>'
-                f'<td class="cf-cell-num">{esc(_fmt(r.get("mean_first_bug_step")))}</td>'
-                f'<td class="cf-cell-num">{esc(_fmt(r.get("mean_actions_covered")))}</td>'
-                f'<td class="cf-cell-num">{esc(_fmt(r.get("mean_steps")))}</td>'
-                "</tr>"
-            )
-        bench_table = (
-            '<div class="cf-card cf-table-card cf-rise"><table class="cf-table">'
-            "<thead><tr><th>Strategy</th><th>Target</th><th>Runs</th>"
-            "<th>Findings</th><th>Mean first bug</th><th>Mean actions</th>"
-            "<th>Mean steps</th></tr></thead>"
-            f'<tbody>{"".join(rows)}</tbody></table></div>'
-        )
-    else:
-        bench_table = ""
+                f'<td class="mono">{esc(r.get("strategy", ""))}</td>'
+                f'<td>{esc("secure" if r.get("secure") else "vulnerable")}</td>'
+                f'<td class="num">{esc(_fmt(r.get("runs")))}</td>'
+                f'<td class="num">{esc(_fmt(r.get("total_findings")))}</td>'
+                f'<td class="num">{esc(_fmt(r.get("mean_first_bug_step")))}</td>'
+                f'<td class="num">{esc(_fmt(r.get("mean_actions_covered")))}</td>'
+                f'<td class="num">{esc(_fmt(r.get("mean_steps")))}</td></tr>')
+        bench_html += (
+            "<table><caption class=\"micro\">Table 3 — Strategy benchmark, "
+            "equal budget</caption><thead><tr><th>Strategy</th><th>Target</th>"
+            '<th class="num">Runs</th><th class="num">Findings</th>'
+            '<th class="num">Mean 1st bug</th><th class="num">Actions</th>'
+            '<th class="num">Mean steps</th></tr></thead>'
+            f'<tbody>{"".join(rows)}</tbody></table>')
+    if not bench_html:
+        bench_html = ('<div class="empty"><b>No benchmark</b>Run the benchmark '
+                      "to compare strategies at equal budget.</div>")
 
-    note_html = f'<p class="cf-hero-note">{esc(note)}</p>' if note else ""
-
+    note_html = f'<p class="note">{esc(note)}</p>' if note else ""
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ChargeFuzz Report — {verdict}</title>
+<title>ChargeFuzz test report — {"HARDENED" if hardened else "EXPOSED"}</title>
 <style>{DESIGN_CSS}</style></head>
-<body>
-<div class="cf-grid-bg" aria-hidden="true"></div>
-<div class="cf-wrap">
-  <header class="cf-topbar cf-rise">
-    <div class="cf-wordmark">{mark_svg()}Charge<em>Fuzz</em></div>
-    <div class="cf-topbar-meta">
-      <span class="cf-pill cf-pill--violet">OCPP security lab</span>
-      <span class="cf-pill cf-pill--na">Report v1.1.0</span>
-    </div>
-  </header>
+<body><div class="wrap">
+<header class="mast">
+  <div class="wordmark">ChargeFuzz<sup>OCPP 1.6J / 2.0.1</sup></div>
+  <div class="mast-meta">Test report <b>v1.2.0</b><br>
+  Lab targets only · renders offline</div>
+</header>
 
-  <section class="cf-hero">
-    {volt_arc_svg()}
-    <div>
-      <span class="cf-eyebrow cf-rise">Verdict &middot; hardened target</span>
-      <h1 class="cf-verdict {verdict_cls} cf-rise cf-d1">{verdict}</h1>
-      <p class="cf-hero-lede cf-rise cf-d2">{lede}</p>
-      {note_html}
-    </div>
-    <div class="cf-gauge-box cf-rise cf-d3">
-      {score_gauge_svg(score, score_cap)}
-      <p class="cf-gauge-why">{esc(score_why)}</p>
-    </div>
-  </section>
-
-  <section class="cf-stats" aria-label="Run summary">{stats}</section>
-
-  <section class="cf-section">
-    <div class="cf-section-head">
-      <div><span class="cf-eyebrow">01 &middot; What broke</span>
-      <h2 class="cf-section-title">Findings, <em>proven</em></h2></div>
-      <p class="cf-section-sub">Every finding ships its replayable message
-      sequence. Expand a proof of concept and re-run it against the lab.</p>
-    </div>
-    {findings_html}
-  </section>
-
-  <section class="cf-section">
-    <div class="cf-section-head">
-      <div><span class="cf-eyebrow">02 &middot; SS 722 scorecard</span>
-      <h2 class="cf-section-title">Controls, <em>checked</em></h2></div>
-      <p class="cf-section-sub">Singapore SS 722 charging-security controls,
-      scored from actual fuzz runs — plain language first, evidence attached.</p>
-    </div>
-    {controls_html}
-  </section>
-
-  <section class="cf-section">
-    <div class="cf-section-head">
-      <div><span class="cf-eyebrow">03 &middot; Strategy benchmark</span>
-      <h2 class="cf-section-title">Fastest to <em>first bug</em></h2></div>
-      <p class="cf-section-sub">Same budget, same seeds, every strategy.
-      Fewer steps to the first finding means a sharper fuzzer.</p>
-    </div>
-    {bench_visual}
-    {bench_table}
-  </section>
-
-  <footer class="cf-footer">
-    <div><strong>Lab only.</strong> Local mock targets — never test live
-    chargers or networks you do not own. This scorecard is a lab
-    self-assessment, not an official SS 722 certification.</div>
-    <div class="cf-micro">ChargeFuzz &middot; volt arc report<br>
-    Self-contained &middot; renders offline</div>
-  </footer>
+<div class="verdict">
+  <div>
+    <p class="micro"><b>Verdict</b> — hardened target, named attack suite</p>
+    <h1>{verdict}</h1>
+    <p class="lede">{lede}</p>
+    {note_html}
+    <figure class="connector" style="margin:0">{connector_svg("#f4f1ea")}
+      <figcaption><b>Fig. 0</b> — Type 2 inlet, pin side<br>
+      PE · N · L1 L2 L3 · PP · CP<br>
+      The protocol behind the pins is the test surface.</figcaption>
+    </figure>
+  </div>
+  <aside class="readout" aria-label="Run readout">
+    <p class="micro" style="margin:0 0 10px">Readout</p>
+    <div class="big">{secure_ok}<small>/{attacks_total}</small></div>
+    <p class="micro" style="margin:8px 0 0">attacks succeeded<br>hardened target</p>
+    <dl>{readout}</dl>
+  </aside>
 </div>
-</body></html>"""
+
+<section>
+  <div class="sec-head"><span class="sec-no">01</span><h2>Findings</h2>
+  <p class="sub">Every finding carries its frame transcript. Replay it
+  against the lab target; it either reproduces or it does not ship.</p></div>
+  {findings_html}
+</section>
+
+<section>
+  <div class="sec-head"><span class="sec-no">02</span><h2>SS 722 controls</h2>
+  <p class="sub">Singapore charging-security controls scored from actual
+  fuzz runs. Plain language first, evidence attached.</p></div>
+  {controls_html}
+</section>
+
+<section>
+  <div class="sec-head"><span class="sec-no">03</span><h2>Benchmark</h2>
+  <p class="sub">Same budget, same seeds, every strategy. Fewer steps to
+  the first finding is a sharper fuzzer; learned search is not exempt.</p></div>
+  {bench_html}
+</section>
+
+<footer>
+  <div><b>Lab only.</b> Local mock targets. Never test live chargers or
+  networks you do not own or hold written permission for. This scorecard
+  is a lab self-assessment, not an official SS 722 certification.</div>
+  <div class="fn">CHARGEFUZZ v1.2.0<br>SELF-CONTAINED · OFFLINE<br>NO TRACKING, NO FONTS, NO CDN</div>
+</footer>
+</div></body></html>"""
+
 
 def to_sarif(findings):
     if findings and "id" not in findings[0]:
@@ -557,7 +443,7 @@ def to_sarif(findings):
             "tool": {
                 "driver": {
                     "name": "ChargeFuzz",
-                    "version": "1.1.0",
+                    "version": "1.2.0",
                     "informationUri": "https://github.com/codezxsWIN/ms_ev_fuzz",
                     "rules": rules
                 }
@@ -571,7 +457,7 @@ def to_json(findings, benchmark=None, controls=None):
         findings = normalize_findings(findings)
     return json.dumps({
         "tool": "ChargeFuzz",
-        "version": "1.1.0",
+        "version": "1.2.0",
         "findings": findings,
         "benchmark": benchmark or [],
         "controls": controls or []

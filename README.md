@@ -23,12 +23,13 @@
 .venv/bin/python -m chargefuzz report --out report-out
 ```
 
-Live dashboard (localhost only): secure/vulnerable toggle, one-click attack
-suite with live verdict cards, AI-guided campaign runner, benchmark bars,
-SS 722 scorecard — single self-contained page, no CDN, works offline.
-The HTML report shares the same "volt arc" design system: verdict hero,
-score gauge, severity-glow findings with expandable proof-of-concept
-sequences, animated benchmark, print stylesheet.
+Live dashboard (localhost only): secure/vulnerable target switch, attack
+matrix, AI-guided campaign runner, benchmark, SS 722 scorecard — single
+self-contained page, no CDN, works offline. Dashboard and HTML report
+share one design system (`chargefuzz/design.py`): flat paper and ink,
+safety orange reserved for failures, serif display type, ruled tables,
+frame transcripts, and a line-art Type-2 connector diagram. No gradients,
+no glass, no glow.
 
 ![ChargeFuzz live dashboard](docs/dashboard.png)
 
