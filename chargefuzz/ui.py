@@ -33,9 +33,9 @@ from .scorecard import build_scorecard
 try:
     from importlib.metadata import version as _pkg_version
 
-    VERSION = "1.2.0"  # source tree is ahead of any installed wheel
+    VERSION = "1.3.0"  # source tree is ahead of any installed wheel
 except Exception:  # not installed (running from a source tree)
-    VERSION = "1.2.0"
+    VERSION = "1.3.0"
 
 _LOOPBACK_NAMES = {"localhost", "127.0.0.1", "::1"}
 _MAX_BODY = 64 * 1024
@@ -61,11 +61,11 @@ def _assert_loopback(host: str) -> None:
 _PAGE_CSS = """
 /* dashboard-only controls, same paper/ink/orange system */
 .controls{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-end;margin:18px 0}
-.verdict .btn{background:#fff;color:var(--field);border-color:#fff}
-.verdict .btn:hover{background:var(--field);color:#fff}
-.verdict .seg{border-color:#fff}
-.verdict .seg button{background:transparent;color:#fff}
-.verdict .seg button[aria-checked="true"]{background:#fff;color:var(--field)}
+.verdict .btn{background:var(--signal);color:var(--field);border-color:var(--signal)}
+.verdict .btn:hover{background:var(--field);color:var(--signal)}
+.verdict .seg{border-color:var(--cream)}
+.verdict .seg button{background:transparent;color:var(--cream)}
+.verdict .seg button[aria-checked="true"]{background:var(--cream);color:var(--field)}
 .btn{font:700 13px var(--sans);letter-spacing:.06em;text-transform:uppercase;
 padding:12px 22px;background:var(--ink);color:var(--paper);
 border:1px solid var(--ink);cursor:pointer;border-radius:0}
@@ -296,34 +296,34 @@ _PAGE_HTML = """
   </header>
 
   <div class="verdict">
-    <div>
-      <p class="micro"><b>The question</b> — one charger, another charger's session</p>
-      <h1 class="hero-q">Can charger B stop charger A&rsquo;s session<span class="fail">?</span></h1>
-      <p class="lede">Schema validation passes. Authorization binding is where
-      charging servers break. Fire the named attacks, run a campaign, read
-      the matrix. Every result below is live from the local lab target.</p>
-      <div class="controls">
-        <div class="field"><label class="micro" id="cf-mode-label">Target</label>
-          <div class="seg" role="group" aria-labelledby="cf-mode-label">
-            <button type="button" id="cf-mode-secure" role="switch" aria-checked="true">Secure</button>
-            <button type="button" id="cf-mode-vuln" role="switch" aria-checked="false">Vulnerable</button>
-          </div></div>
-        <button type="button" class="btn" id="cf-run-attacks">Run attacks</button>
+    <p class="micro"><b>The question</b> — one charger, another charger's session</p>
+    <h1 class="hero-q">Can charger B <em>stop charger A&rsquo;s</em> session?</h1>
+    <div class="hero-cols">
+      <div>
+        <p class="lede">Schema validation passes. Authorization binding is where
+        charging servers break. Fire the named attacks, run a campaign, read
+        the matrix. Every result below is live from the local lab target.</p>
+        <div class="controls">
+          <div class="field"><label class="micro" id="cf-mode-label">Target</label>
+            <div class="seg" role="group" aria-labelledby="cf-mode-label">
+              <button type="button" id="cf-mode-secure" role="switch" aria-checked="true">Secure</button>
+              <button type="button" id="cf-mode-vuln" role="switch" aria-checked="false">Vulnerable</button>
+            </div></div>
+          <button type="button" class="btn" id="cf-run-attacks">Run attacks</button>
+        </div>
+        <p class="micro" id="cf-mode-note">Hardened mock CSMS. Every attack should be blocked.</p>
       </div>
-      <p class="micro" id="cf-mode-note">Hardened mock CSMS. Every attack should be blocked.</p>
-    </div>
-    <aside aria-label="Instrument readout">
-      <p class="micro" style="margin:0 0 10px">Instrument</p>
-      <figure class="connector" style="margin:0;padding:0">__CONNECTOR__
-        <figcaption><b>Fig. 0</b> — Type 2 inlet<br>PE · N · L1 L2 L3 · PP · CP</figcaption>
-      </figure>
-      <dl class="readout" style="margin-top:22px;padding:6px 20px 10px">
+      <dl class="readout" style="padding:6px 20px 10px" aria-label="Instrument readout">
         <div class="row"><dt>Named attacks</dt><dd>9</dd></div>
         <div class="row"><dt>Strategies</dt><dd>4 + Q-learning</dd></div>
         <div class="row"><dt>Scorecard</dt><dd>SS 722</dd></div>
         <div class="row"><dt>Scope</dt><dd>localhost only</dd></div>
       </dl>
-    </aside>
+    </div>
+    <figure class="diagram" style="margin-bottom:0">
+      <figcaption><b>Fig. 1</b> — the stolen stop</figcaption>
+      __DIAGRAM__
+    </figure>
   </div>
 
   <section aria-labelledby="cf-attacks-h">
@@ -398,10 +398,10 @@ _PAGE_HTML = """
 
 def dashboard_html() -> str:
     """The full self-contained dashboard page (no external references)."""
-    from .design import DESIGN_CSS, connector_svg
+    from .design import DESIGN_CSS, diagram_svg
     return (_PAGE_HTML.replace("__CSS__", DESIGN_CSS + _PAGE_CSS)
             .replace("__JS__", _PAGE_JS)
-            .replace("__CONNECTOR__", connector_svg())
+            .replace("__DIAGRAM__", diagram_svg())
             .replace("__VERSION__", VERSION))
 
 

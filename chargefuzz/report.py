@@ -130,7 +130,7 @@ def build_demo_data(budget=200):
 
 
 
-from chargefuzz.design import DESIGN_CSS, connector_svg, mark
+from chargefuzz.design import DESIGN_CSS, diagram_svg, mark
 
 
 def _num(value, default=0):
@@ -341,28 +341,29 @@ def render_html(data):
 <body><div class="wrap">
 <header class="mast">
   <div class="wordmark">ChargeFuzz<sup>OCPP 1.6J / 2.0.1</sup></div>
-  <div class="mast-meta">Test report <b>v1.2.0</b><br>
+  <div class="mast-meta">Test report <b>v1.3.0</b><br>
   Lab targets only · renders offline</div>
 </header>
 
 <div class="verdict">
-  <div>
-    <p class="micro"><b>Verdict</b> — hardened target, named attack suite</p>
-    <h1>{verdict}</h1>
-    <p class="lede">{lede}</p>
-    {note_html}
-    <figure class="connector" style="margin:0">{connector_svg()}
-      <figcaption><b>Fig. 0</b> — Type 2 inlet, pin side<br>
-      PE · N · L1 L2 L3 · PP · CP<br>
-      The protocol behind the pins is the test surface.</figcaption>
-    </figure>
-  </div>
-  <aside class="readout" aria-label="Run readout">
+  <p class="micro"><b>Verdict</b> — hardened target, named attack suite</p>
+  <h1>{verdict}</h1>
+  <div class="hero-cols">
+    <div>
+      <p class="lede">{lede}</p>
+      {note_html}
+    </div>
+    <aside class="readout" aria-label="Run readout">
     <p class="micro" style="margin:0 0 10px">Readout</p>
     <div class="big">{secure_ok}<small>/{attacks_total}</small></div>
     <p class="micro" style="margin:8px 0 0">attacks succeeded<br>hardened target</p>
     <dl>{readout}</dl>
-  </aside>
+    </aside>
+  </div>
+  <figure class="diagram">
+    <figcaption><b>Fig. 1</b> — the stolen stop</figcaption>
+    {diagram_svg()}
+  </figure>
 </div>
 
 <section>
@@ -390,7 +391,7 @@ def render_html(data):
   <div><b>Lab only.</b> Local mock targets. Never test live chargers or
   networks you do not own or hold written permission for. This scorecard
   is a lab self-assessment, not an official SS 722 certification.</div>
-  <div class="fn">CHARGEFUZZ v1.2.0<br>SELF-CONTAINED · OFFLINE<br>NO TRACKING, NO FONTS, NO CDN</div>
+  <div class="fn">CHARGEFUZZ v1.3.0<br>SELF-CONTAINED · OFFLINE<br>NO TRACKING, NO FONTS, NO CDN</div>
 </footer>
 </div></body></html>"""
 
@@ -443,7 +444,7 @@ def to_sarif(findings):
             "tool": {
                 "driver": {
                     "name": "ChargeFuzz",
-                    "version": "1.2.0",
+                    "version": "1.3.0",
                     "informationUri": "https://github.com/codezxsWIN/ms_ev_fuzz",
                     "rules": rules
                 }
@@ -457,7 +458,7 @@ def to_json(findings, benchmark=None, controls=None):
         findings = normalize_findings(findings)
     return json.dumps({
         "tool": "ChargeFuzz",
-        "version": "1.2.0",
+        "version": "1.3.0",
         "findings": findings,
         "benchmark": benchmark or [],
         "controls": controls or []

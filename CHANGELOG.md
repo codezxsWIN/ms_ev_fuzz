@@ -2,6 +2,16 @@
 
 All notable changes to ChargeFuzz. Dates are when the work landed.
 
+## v1.3.0 (UI originality redo) — 2026-12-22
+
+- v1.2.0 rejected as a Hermes clone (cobalt + serif + radiating engraving).
+  Hermes is the standard to improve on, not copy.
+- Three original directions explored and critiqued as screenshots first
+  (racing green / oxblood transcript wall / volt chartreuse blueprint);
+  racing green chosen for the product-derived stolen-stop diagram.
+- New identity: deep racing-green field, condensed grotesque + italic
+  serif display, full-width two-station diagram, mono labels, white slabs.
+
 ## v1.2.0 (UI redo) — 2026-12-22
 
 - v1.1.0 UI rejected as AI-generated-looking (aurora mesh, glass cards,

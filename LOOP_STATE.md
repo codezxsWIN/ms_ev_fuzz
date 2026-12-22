@@ -30,7 +30,40 @@ mode: auto, NO hurry. stop: both verified with evidence.
 - Iter 1: paper/ink/orange datasheet rebuild. Self-critique rounds: JS syntax error killed dashboard (fixed), headline 5 lines (cut to 3), connector bottle/invisible bugs (fixed), hashes raw (shortened). Banned grep 0, tests 94. Verdict vs Hermes: WRONG DIRECTION — beige-safe datasheet, Hermes is saturated field + serif + engraved art.
 - Iter 2: pivot to Hermes language — cobalt #0019c8 flat field, Georgia serif display, engraved radiating connector line-art, white data slabs, mono labels. Critique: connector white-on-white invisible in slab, readout label invisible, sans wordmark. Fixed: art on field, serif wordmark.
 - Iter 3: screenshot vs Hermes side by side: committed cobalt field ✓, serif display 3 lines ✓, radiating engraved art with presence ✓, white slabs ✓, mono micro-labels ✓, orange only on ?/failures ✓. Own critique: nothing embarrassing left; remaining gap vs Hermes is art intricacy (theirs is a full engraving, ours a pin diagram) — accepted, it is product-derived. PASS.
+- Iter 4: CLONE FAILURE. Zack: "... u literally screenshotted its ui 😭".
+  He is right: cobalt + serif + radiating engraving + left-headline/right-art
+  is Hermes copied, not Hermes-level. Standing rule since 2026-12-20:
+  Hermes is the standard to IMPROVE on, not copy. My iter-3 critique
+  checked similarity to Hermes as a pass — backwards. New test: side by
+  side, could someone mistake it for Hermes' site? If yes, loop again.
+  Keep principles (committed flat field, huge type, one signature art,
+  mono labels, white slabs, restraint); change everything identifiable:
+  field colour, artwork, composition, type treatment.
+
+- Iter 5: three original directions screenshotted before choosing.
+  A) Racing green, condensed grotesque + italic serif line, full-width
+     two-station "stolen stop" diagram band. Critique: diagram tells the
+     product story in one glance — nobody else's hero; risk green/cream/
+     yellow reads retro-fintech, diagram boxes plain. Clone test: pass.
+  B) Oxblood, huge italic serif lowercase, OCPP transcript as artwork wall.
+     Critique: transcript wall is genuinely product-derived; but italic
+     serif lowercase is fashion-editorial generic, field+serif still
+     Hermes-adjacent in structure. Clone test: borderline.
+  C) Volt chartreuse + ink, cropped blueprint connector, outline type.
+     Critique: loudest, but chartreuse/black brutalism is the current
+     trendy-startup uniform — generic in a different costume; harsh.
+  Pick: A, refined — keep diagram, enrich it (frame labels, tx badge),
+  borrow B's transcript detail inside sections. Originality criterion:
+  the stolen-stop diagram could only belong to this product.
+
+- Iter 6: direction A implemented (dashboard + report). Critique round:
+  report readout stretched full-width/lonely — restructured into hero
+  columns; diagram sparse — added charge meter bar + owner(tx1001)=A?
+  annotation. Re-screenshot: clone test PASS (green field, grotesque+
+  italic type, stacked composition, diagram band — nothing mistakable
+  for Hermes), generic test pass (stolen-stop diagram is this product
+  only), AI-slop grep 0, 94/94 tests.
 
 ## Open loops
-- [x] 3+ logged self-critique iterations vs Hermes
-- [x] Final UI passes own harsh critique, tests 94/94, push verified (below)
+- [x] Iter 5/6 direction implemented, critique rounds, clone test pass
+- [x] Tests 94/94, banned grep 0, push verified (below)
