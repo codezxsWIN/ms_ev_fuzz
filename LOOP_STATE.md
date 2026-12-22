@@ -1,17 +1,29 @@
 # LOOP_STATE — ChargeFuzz
 
-## Objective
-1) UI does not look AI-generated — done when: zero banned elements (gradients, aurora, glass, glow, purple AI palette, gradient text, shimmer) in design.py/ui.py/report.py (grep-verifiable), screenshot self-critiqued SIDE BY SIDE against Zack's Hermes references (~/workspace/your_files/ui-refs/03-hermes-agent.jpg, 04-hermes4.webp) in >=2 critique-refine iterations — each iteration: view Hermes ref + own screenshot, list where own UI is worse, fix those, re-screenshot. Zack is NOT the quality gate; only show him after self-correction passes.
-2) Functionality held — done when: full test suite passes, dashboard endpoints work, pushed to ms_ev_fuzz and verified live.
-mode: auto
-stop: both verified, or 6 no-gain iterations -> pause and report. No hurry: quality gate before report.
+## Objective (Zack, 2026-12-22 21:08 IST)
+THE GOAL IS SELF-CRITICISM. Not shipping a UI. Rethink and re-evaluate
+your own work before Zack ever sees it. He will take the output after
+nine hours — time is not the constraint, quality is. Dog-shit outputs
+delivered fast are failure.
+
+1) Self-criticism loop actually runs — done when: >=3 full
+   critique→fix→re-screenshot iterations logged below, each viewing the
+   Hermes references (~/workspace/your_files/ui-refs/03-hermes-agent.jpg,
+   04-hermes4.webp) beside own screenshot, naming specifically where own
+   UI is worse, fixing it, and re-judging. Final iteration's honest
+   critique finds nothing Zack would call AI-generated or generic.
+2) UI worthy of that critique — zero banned slop (gradients, aurora,
+   glass, glow, purple palette, gradient text, shimmer; grep-verifiable),
+   typography/data-led design, functionality held: tests pass, pushed,
+   verified live.
+mode: auto, NO hurry. stop: both verified with evidence.
 
 ## Status
-- Iter 0 (v1.1.0): FAILED Zack's taste gate — "complete AI generated looking site". Cause: overseer checked function, not taste; workers picked palette/layout.
-- Iter 1: paper/ink/orange instrument rebuild. Screenshot round 1 critique: headline 5 lines shouting, № column cramped, connector bottle-shaped, orange overused, JS syntax error (Python ate JS escapes) killed dashboard. Fixed all. Evidence: banned grep 0, tests 94 pass. FAIL on taste vs Hermes (beige-safe, no committed field, tiny boxed art).
-- Iter 2 (Hermes side-by-side): Hermes = one saturated flat field, elegant serif display in 3 lines, specific engraved art with presence, tiny mono labels, restraint. Ours worse: safe beige, grotesque shout, art boxed/small. Fix: ink-black verdict field, Georgia serif display, connector in paper line-art, hash shortening. Screenshot round 2: connector outline vanished (f-string bug), headline still 5 lines. Fixed.
-- Iter 3: headline 3 lines, connector restored, hashes shortened (\b backspace bug found/fixed). Screenshot round 3 vs Hermes: committed flat field ✓, serif display ✓, mono micro-labels ✓, data tables ✓, orange only on failure/question mark ✓. Nothing embarrassing left in own critique. PASS pending push verification.
+- Iter 0 (v1.1.0): FAILED. Zack: "complete AI generated looking site".
+  Root cause: checked function, never judged taste; agreed it was bad
+  only after he said so. That is the exact failure this goal exists to kill.
+- Iter 1: redesign + self-critique loop in progress.
 
 ## Open loops
-- [x] Outcome 1: anti-slop UI verified by screenshot (3 critique rounds vs Hermes) + banned grep = 0
-- [ ] Outcome 2: tests + push verified
+- [ ] 3+ logged self-critique iterations vs Hermes
+- [ ] Final UI passes own harsh critique, tests, push verified
