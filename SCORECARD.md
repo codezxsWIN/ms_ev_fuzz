@@ -7,7 +7,7 @@
 | CF-01 | Cross-station transaction protection | PASS | No cross_station_stop findings in secure runs |
 | CF-02 | Unknown transaction rejection | PASS | No unknown_tx_stop findings in secure runs |
 | CF-03 | Secure target clean run | PASS | Zero findings across all secure runs |
-| CF-04 | Protocol coverage | PASS | Maximum actions covered in a run: 6 |
+| CF-04 | Protocol coverage | PASS | Maximum actions covered in a run: 10 |
 
 ## Plain-language Summary
 ### CF-01: Cross-station transaction protection
@@ -28,4 +28,4 @@
 ### CF-04: Protocol coverage
 **Requirement**: Tester exercised at least 5 OCPP actions
 **Result**: PASS
-**Evidence**: Maximum actions covered in a run: 6
+**Evidence**: Maximum actions covered in a run: 10

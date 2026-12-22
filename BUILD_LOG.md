@@ -8,3 +8,11 @@
 - scorecard.py: Nemotron (cost 0). Passed as delivered.
 - CLI, tests, packaging: overseer.
 Total spend: $0. Free tiers only; switch providers on quota/429/503 forever.
+
+## v2 (2026-12-22)
+- transport.py: Gemini Flash-Lite (Groq Qwen 429 OTPM -> failover). Passed self-test as delivered.
+- attacks.py: Gemini Flash-Lite. Overseer fixed invented constants (messages.CALLRESULT/CALL) and wrong stop_transaction arity.
+- bandit.py: Nemotron 550B free (cost 0). Overseer fixed handle(station,[msg])[0] bug throughout, wrong meter_values args, invalid tag, replay false-positive, reward overwritten.
+- MockCSMS extended by overseer: connect/displacement, impersonation check, idTag allowlist, double-start, billing range, replay/out-of-order lax in vulnerable mode.
+- Real target: mobilityhouse ocpp central system (lab/real_csms.py) fuzzed over WebSocket: 5/6 attacks succeeded, malformed blocked by schema validation. See REAL_TARGET.md.
+- 15/15 pytest pass. Total spend $0.

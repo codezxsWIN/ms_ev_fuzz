@@ -5,7 +5,7 @@ from . import messages, mutations
 from .mock_csms import MockCSMS
 from .oracle import InvariantOracle
 
-STRATEGIES = ("random", "mutation", "auth-binding")
+STRATEGIES = ("random", "mutation", "auth-binding", "bandit")
 
 
 def replay(finding, secure):
@@ -36,6 +36,9 @@ def replay(finding, secure):
 def run_campaign(strategy, secure=True, seed=0, budget=200):
     if strategy not in STRATEGIES:
         raise ValueError(f"Unknown strategy: {strategy}")
+    if strategy == "bandit":
+        from .bandit import run_bandit_campaign
+        return run_bandit_campaign(secure=secure, seed=seed, budget=budget)
 
     rng = random.Random(seed)
     csms = MockCSMS(secure=secure)

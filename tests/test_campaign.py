@@ -31,7 +31,7 @@ def test_unknown_strategy():
 
 def test_benchmark_rows():
     rows = run_benchmark(seeds=(0, 1), budget=60)
-    assert len(rows) == 6
+    assert len(rows) == 8
     assert all(r["total_findings"] == 0 for r in rows if r["secure"])
     assert "auth-binding" in render_markdown(rows)
 
