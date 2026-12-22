@@ -1,0 +1,97 @@
+# ChargeFuzz Docker lab — production CSMS targets, LOCALHOST ONLY.
+# See LAB.md for instructions, safety warnings, and which image tags are
+# verified vs unverified. Every published port is bound to 127.0.0.1:
+# these stacks ship default credentials / unauthenticated endpoints and
+# must never be exposed to a LAN or the internet.
+#
+# One target at a time (profiles), e.g.:
+#   docker compose --profile steve up -d
+#   docker compose --profile citrine up -d
+#   docker compose --profile everest up -d
+# Stop: docker compose --profile <name> down
+
+services:
+  # ---- SteVe (OCPP 1.6 CSMS, Java) -------------------------------------
+  # Image from the EVerest dev-environment docs (deprecated page; tag NOT
+  # pull-tested by us — see LAB.md). Upstream steve-community/steve has no
+  # official published image; its own compose builds from source instead.
+  steve-db:
+    profiles: ["steve"]
+    image: mariadb:10.4.30
+    environment:
+      MYSQL_ROOT_PASSWORD: lab-only-root
+      MYSQL_DATABASE: stevedb
+      MYSQL_USER: steve
+      MYSQL_PASSWORD: lab-only-steve
+    volumes:
+      - steve-db-data:/var/lib/mysql
+    # No host port: database stays inside the compose network.
+
+  steve:
+    profiles: ["steve"]
+    image: ghcr.io/everest/everest-dev-environment/steve:docker-images-v0.1.0
+    depends_on:
+      - steve-db
+    ports:
+      - "127.0.0.1:8180:8180"   # manager UI + OCPP WebSocket
+      - "127.0.0.1:8443:8443"
+
+  # ---- CitrineOS (OCPP 1.6 / 2.0.1 / 2.1 CSMS, TypeScript) -------------
+  # Image name verified from CitrineOS docs/compose references; `latest`
+  # is a floating tag. The full upstream stack also runs Hasura/RabbitMQ/
+  # operator UI — the supported one-command route is `pnpm citrine` in a
+  # citrineos-core clone (see LAB.md). This minimal pair may need extra
+  # env/services depending on the image version; treat as a starting
+  # point, not a guaranteed boot.
+  citrine-db:
+    profiles: ["citrine"]
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: citrine
+      POSTGRES_PASSWORD: citrine
+      POSTGRES_DB: citrine
+    volumes:
+      - citrine-db-data:/var/lib/postgresql/data
+    # No host port by default (upstream publishes 5432; we don't).
+
+  citrine:
+    profiles: ["citrine"]
+    image: ghcr.io/citrineos/citrineos-server:latest
+    depends_on:
+      - citrine-db
+    ports:
+      - "127.0.0.1:8080:8080"   # HTTP API / docs
+      - "127.0.0.1:8081:8081"   # OCPP WebSocket, security profile 0
+      - "127.0.0.1:8082:8082"   # OCPP WebSocket, security profile 1 (wss)
+
+  # ---- EVerest (charger firmware simulator — a CLIENT, not a CSMS) -----
+  # EVerest simulates a charging station; point it AT a CSMS above (or at
+  # ChargeFuzz's own mock) to observe real charger behaviour. ChargeFuzz
+  # fuzz-url attacks CSMS endpoints, so EVerest is a traffic peer, not a
+  # fuzz target. Image name verified from CitrineOS/EVerest docs; the
+  # full demo normally runs 3 containers (manager + Node-RED + MQTT) via
+  # the everest-demo repo — this pair is a starting point (see LAB.md).
+  everest-mqtt:
+    profiles: ["everest"]
+    image: ghcr.io/everest/containers/mosquitto:docker-images-v0.1.0
+    ports:
+      - "127.0.0.1:1883:1883"
+      - "127.0.0.1:9001:9001"
+
+  everest:
+    profiles: ["everest"]
+    image: ghcr.io/everest/everest-demo/manager:2025.6.1-dt-esdp
+    depends_on:
+      - everest-mqtt
+    environment:
+      # Where the simulated charger connects. Default: CitrineOS profile
+      # on the same machine (host.docker.internal reaches the host ports).
+      EVEREST_TARGET_URL: ws://host.docker.internal:8081/cp001
+    ports:
+      - "127.0.0.1:1880:1880"   # Node-RED simulator UI (if bundled)
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+volumes:
+  steve-db-data:
+  citrine-db-data:

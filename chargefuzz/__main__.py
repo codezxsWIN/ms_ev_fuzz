@@ -19,6 +19,9 @@ def main(argv=None):
     sv.add_argument("--vulnerable", action="store_true")
     at = sub.add_parser("attack"); at.add_argument("--vulnerable", action="store_true")
     fz = sub.add_parser("fuzz-url"); fz.add_argument("url", help="localhost ws:// URL only")
+    rp = sub.add_parser("report", help="HTML + SARIF + JSON report from a local lab run")
+    rp.add_argument("--out", default="report-out", help="output directory")
+    rp.add_argument("--budget", type=int, default=200)
     a = p.parse_args(argv)
 
     if a.cmd == "campaign":
@@ -47,6 +50,12 @@ def main(argv=None):
         from .attacks import run_attacks
         for r in run_attacks(secure=not a.vulnerable):
             print(f"{r['attack']:24s} {'SUCCEEDED' if r['succeeded'] else 'blocked'}")
+        return 0
+    if a.cmd == "report":
+        from .report import write_report
+        paths = write_report(a.out, budget=a.budget)
+        for kind, path in paths.items():
+            print(f"Wrote {path}")
         return 0
     if a.cmd == "fuzz-url":
         from .ws_attacks import run_ws_attacks

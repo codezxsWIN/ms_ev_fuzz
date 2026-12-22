@@ -1,66 +1,53 @@
 # ChargeFuzz
 
-**Plain version:** EV chargers talk to a central server using a language called OCPP. If that conversation can be faked, one charger can pretend to be another, stop someone else's charging session, or mess with billing. ChargeFuzz automatically tries those tricks against charger software running safely in a local lab, and reports which ones wrongly succeed — with a reproducible proof sequence for every finding.
+**Plain version:** EV chargers talk to a central server using a language called OCPP. A charger can ask the server to start charging, stop charging, and record how much electricity was used (that's the bill). ChargeFuzz checks whether the server can be tricked — can charger B stop charger A's session, replay an old message, guess someone's charging card, or send a negative bill? It tries these attacks automatically, in a local lab only, and reports exactly which ones worked, with replayable proof.
 
-## Safety first
+**Technical version:** an authorization-binding security fuzzer for OCPP 1.6J and 2.0.1 CSMS implementations, with named replayable attacks, security-profile/TLS checks, random/mutation/bandit/Q-learning search strategies benchmarked at equal budget, an invariant oracle, HTML/SARIF/JSON reporting, and an SS 722-flavoured scorecard. Full write-up: [PAPER.md](PAPER.md).
 
-- **Local lab targets only.** Never test live chargers or third-party charging networks without written permission.
-- The included mock server has a deliberately vulnerable mode for benchmarking. It is not a real charger.
-- Found a real bug in real software? Use responsible disclosure.
+> **Lab only.** ChargeFuzz refuses non-localhost targets. Never point it at live chargers or networks you don't own. See [SECURITY.md](SECURITY.md).
+
+## What's real, honestly
+
+- Real OCPP 1.6J over WebSocket; 9 named attacks (9/9 blocked by the secure mock, 9/9 succeed against the vulnerable mock).
+- OCPP 2.0.1 messages + mock CSMS + 6 attacks (6/6 blocked secure, 6/6 succeed vulnerable).
+- Security profiles 0-3: plain ws, ws+basic-auth, wss+basic-auth, wss+mTLS, self-signed/lab-CA generation, and a TLS-downgrade probe.
+- Search: random, mutation, targeted auth-binding, UCB bandit, sequence-level Q-learning. Benchmark (10 seeds, budget 200): targeted test fastest to first bug (3.0 steps), Q-learning 5.3 ± 4.5, random 10.1 ± 11.7; **0 findings on the secure target for every strategy**. Learned strategies do not beat the targeted test on speed — see [BENCHMARK.md](BENCHMARK.md).
+- Real targets fuzzed locally over the wire: mobilityhouse `ocpp` example-pattern CSMS (**5/6 attacks succeeded**, [REAL_TARGET.md](REAL_TARGET.md)) and production OCPP.Core V1.9.0 (**4/6 succeeded**, incl. cross-station stop confirmed in its database; [lab/PRODUCTION_TARGETS.md](lab/PRODUCTION_TARGETS.md)).
+- Not yet run: SteVe / CitrineOS / EVerest (need Docker/Java/Postgres — blockers documented; one-command Docker lab in [lab/LAB.md](lab/LAB.md)).
+- 52 tests passing; CI on every push.
 
 ## Quick start
 
-Python 3.10+. Core fuzzer has no dependencies; WebSocket transport needs `websockets`
-(`pip install websockets`; the real-target lab also uses `ocpp`).
-
 ```bash
-python -m chargefuzz attack                 # 9-attack suite vs secure mock: all blocked
-python -m chargefuzz attack --vulnerable    # same vs vulnerable mock: all succeed
-python -m chargefuzz campaign --strategy bandit --vulnerable
-python -m chargefuzz benchmark
-python -m chargefuzz serve --port 8765      # mock CSMS over real WebSocket
-python -m chargefuzz fuzz-url ws://127.0.0.1:8765   # attack suite over the wire (localhost only, enforced)
-python lab/real_csms.py                     # real mobilityhouse-ocpp central system, then fuzz-url it
+python3 -m venv .venv && .venv/bin/pip install -e . pytest
+.venv/bin/python -m pytest -q
+.venv/bin/python -m chargefuzz attack
+.venv/bin/python -m chargefuzz attack --vulnerable
+.venv/bin/python -m chargefuzz.attacks201
+.venv/bin/python -m chargefuzz benchmark
+.venv/bin/python -m chargefuzz campaign
+.venv/bin/python -m chargefuzz scorecard
+.venv/bin/python -m chargefuzz report --out report-out
+.venv/bin/python -m chargefuzz serve
+.venv/bin/python -m chargefuzz fuzz-url ws://127.0.0.1:8765
 ```
 
-## How it works
+## Layout
 
-| Module | What it does |
+| Path | What |
 |---|---|
-| `chargefuzz/messages.py` | OCPP 1.6J message builders (Boot, Authorize, Start/StopTransaction, MeterValues, Heartbeat) |
-| `chargefuzz/mock_csms.py` | Local mock central system, secure and deliberately vulnerable modes |
-| `chargefuzz/mutations.py` | Payload and sequence mutations (drop field, wrong type, negative numbers, replay, reorder) |
-| `chargefuzz/oracle.py` | Invariant checks: auth binding, meter monotonicity, session displacement, schema |
-| `chargefuzz/campaign.py` | Campaign runner: `random`, `mutation`, and targeted `auth-binding` strategies; findings carry replayable sequences |
-| `chargefuzz/benchmark.py` | Compares strategies over fixed seeds and budgets |
-| `chargefuzz/scorecard.py` | SS 722-flavoured plain-language compliance scorecard (lab self-assessment, not official certification) |
-| `chargefuzz/transport.py` | Real OCPP 1.6J over WebSocket client + server (subprotocol `ocpp1.6`), localhost guard |
-| `chargefuzz/attacks.py` | 9 named replayable attacks: cross-station stop, impersonation, session displacement, replay, idTag enumeration, billing manipulation, out-of-order, double-start, malformed |
-| `chargefuzz/bandit.py` | UCB1 multi-armed bandit sequencing over action templates |
-| `chargefuzz/ws_attacks.py` | Attack suite over a real WebSocket against a local CSMS URL |
-| `lab/real_csms.py` | Real target: central system on the mobilityhouse `ocpp` library |
+| `chargefuzz/messages.py`, `ocpp201.py` | OCPP 1.6J / 2.0.1 builders + 2.0.1 mock |
+| `chargefuzz/mock_csms.py` | Secure/vulnerable 1.6J mock CSMS |
+| `chargefuzz/attacks.py`, `attacks201.py`, `ws_attacks.py` | Named replayable attacks |
+| `chargefuzz/campaign.py`, `mutations.py`, `oracle.py` | Campaigns + invariant oracle |
+| `chargefuzz/bandit.py`, `qlearning.py`, `benchmark.py` | AI-guided search + benchmark |
+| `chargefuzz/transport.py`, `tls_profiles.py` | WebSocket transport, profiles 0-3, downgrade probe |
+| `chargefuzz/report.py`, `scorecard.py` | HTML/SARIF/JSON reports, SS 722 scorecard |
+| `lab/` | Real-target runners/results, Docker lab |
+| `PAPER.md` | Research write-up |
 
-The targeted strategy exists because the repeated real-world failure pattern is **authorization binding**: a server accepting a StopTransaction from a station that does not own the transaction. Singapore's SS 722 (effective 1 April 2026) added cybersecurity requirements for charging station management systems, which is what the scorecard maps to.
+## Why this exists
 
-## Benchmark (real run, budget 200, 5 seeds)
+2026 CSMS CVEs repeatedly show well-formed messages accepted from the wrong station — schema validation passes, authorization binding doesn't. Singapore's SS 722 now adds CSMS cybersecurity requirements. ChargeFuzz is a reproducible, zero-cost way to test that bug class before deployment. Built with free-tier worker models under overseer review; total API spend $0 (COST_GUARD.md, BUILD_LOG.md).
 
-See [BENCHMARK.md](BENCHMARK.md). Honest headline: targeted auth-binding is fastest to first bug (3.0 steps). The UCB bandit is slower to first bug (12.6) than random (6.6) but finds far more total findings (670 vs capped 25) by learning to exploit rewarding templates. All strategies: **0 findings on the secure target**.
-
-## Real target
-
-Against a real central system built on the mobilityhouse `ocpp` library (example pattern, real WebSocket, real schema validation): **5 of 6 attacks succeeded** - cross-station stop, replay, idTag enumeration (20/20), negative-meter billing, out-of-order stop. Malformed payload was blocked by library schema validation. Full detail and honest scope limits: [REAL_TARGET.md](REAL_TARGET.md). Still mock: SteVe/CitrineOS production CSMS targets need Docker/Java (roadmap).
-
-## Roadmap
-
-- Production CSMS targets in Docker: SteVe, CitrineOS, EVerest, MicroOcpp
-- Bandit v2: sequence-level (not just template-level) learning, vs baselines
-- OCPP 2.0.1 security-profile downgrade tests
-- TLS / basic-auth profile tests (OCPP security profiles 2-3)
-
-## How this was built
-
-Built by free-tier worker models (Qwen via Groq, Gemini Flash-Lite, Nemotron via OpenRouter free) under human/AI oversight: every module was briefed, reviewed, tested, and sent back or fixed when wrong. Total model spend: **$0**. See BUILD_LOG.md and COST_GUARD.md.
-
-## License
-
-MIT — see LICENSE.
+See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), [CHANGELOG.md](CHANGELOG.md). MIT licensed.
