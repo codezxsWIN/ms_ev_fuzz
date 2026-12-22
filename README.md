@@ -26,10 +26,10 @@
 Live dashboard (localhost only): secure/vulnerable target switch, attack
 matrix, AI-guided campaign runner, benchmark, SS 722 scorecard — single
 self-contained page, no CDN, works offline. Dashboard and HTML report
-share one design system (`chargefuzz/design.py`): flat paper and ink,
-safety orange reserved for failures, serif display type, ruled tables,
-frame transcripts, and a line-art Type-2 connector diagram. No gradients,
-no glass, no glow.
+share one design system (`chargefuzz/design.py`) in the Hermes language:
+saturated cobalt flat field, huge serif display type, engraved radiating
+line-art Type-2 connector, tiny mono labels, white slabs for data tables.
+Safety orange appears only on failures. No gradients, no glass, no glow.
 
 ![ChargeFuzz live dashboard](docs/dashboard.png)
 

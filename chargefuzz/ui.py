@@ -61,11 +61,11 @@ def _assert_loopback(host: str) -> None:
 _PAGE_CSS = """
 /* dashboard-only controls, same paper/ink/orange system */
 .controls{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-end;margin:18px 0}
-.verdict .btn{background:var(--paper);color:var(--ink);border-color:var(--paper)}
-.verdict .btn:hover{background:var(--ink);color:var(--paper)}
-.verdict .seg{border-color:var(--paper)}
-.verdict .seg button{background:var(--ink);color:var(--paper)}
-.verdict .seg button[aria-checked="true"]{background:var(--paper);color:var(--ink)}
+.verdict .btn{background:#fff;color:var(--field);border-color:#fff}
+.verdict .btn:hover{background:var(--field);color:#fff}
+.verdict .seg{border-color:#fff}
+.verdict .seg button{background:transparent;color:#fff}
+.verdict .seg button[aria-checked="true"]{background:#fff;color:var(--field)}
 .btn{font:700 13px var(--sans);letter-spacing:.06em;text-transform:uppercase;
 padding:12px 22px;background:var(--ink);color:var(--paper);
 border:1px solid var(--ink);cursor:pointer;border-radius:0}
@@ -312,12 +312,12 @@ _PAGE_HTML = """
       </div>
       <p class="micro" id="cf-mode-note">Hardened mock CSMS. Every attack should be blocked.</p>
     </div>
-    <aside class="readout" aria-label="Instrument readout">
+    <aside aria-label="Instrument readout">
       <p class="micro" style="margin:0 0 10px">Instrument</p>
       <figure class="connector" style="margin:0;padding:0">__CONNECTOR__
         <figcaption><b>Fig. 0</b> — Type 2 inlet<br>PE · N · L1 L2 L3 · PP · CP</figcaption>
       </figure>
-      <dl>
+      <dl class="readout" style="margin-top:22px;padding:6px 20px 10px">
         <div class="row"><dt>Named attacks</dt><dd>9</dd></div>
         <div class="row"><dt>Strategies</dt><dd>4 + Q-learning</dd></div>
         <div class="row"><dt>Scorecard</dt><dd>SS 722</dd></div>
@@ -401,7 +401,7 @@ def dashboard_html() -> str:
     from .design import DESIGN_CSS, connector_svg
     return (_PAGE_HTML.replace("__CSS__", DESIGN_CSS + _PAGE_CSS)
             .replace("__JS__", _PAGE_JS)
-            .replace("__CONNECTOR__", connector_svg("#f4f1ea"))
+            .replace("__CONNECTOR__", connector_svg())
             .replace("__VERSION__", VERSION))
 
 

@@ -12,16 +12,16 @@ from __future__ import annotations
 import html
 
 DESIGN_CSS = """
-:root{--paper:#f4f1ea;--ink:#141310;--mut:#5c594f;--faint:#8a867a;
---rule:#141310;--hair:#c9c4b6;--orange:#ff4d00;
+:root{--paper:#ffffff;--ink:#0a0a12;--mut:#55534c;--faint:#8a867a;
+--rule:#0a0a12;--hair:#d8d5cc;--orange:#ff4d00;--field:#0019c8;
 --sans:"Helvetica Neue",Helvetica,Arial,ui-sans-serif,system-ui,sans-serif;
 --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--paper);color:var(--ink);
+body{margin:0;background:var(--field);color:#fff;
 font:400 15px/1.55 var(--sans)}
-::selection{background:var(--ink);color:var(--paper)}
-a{color:var(--ink)}
+::selection{background:#fff;color:var(--field)}
+a{color:inherit}
 :focus-visible{outline:2px solid var(--orange);outline-offset:2px}
 .wrap{max-width:1120px;margin:0 auto;padding:0 28px 72px}
 .mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
@@ -29,22 +29,23 @@ a{color:var(--ink)}
 text-transform:uppercase;color:var(--mut)}
 .micro b{color:var(--ink);font-weight:700}
 .mast{display:flex;justify-content:space-between;align-items:baseline;
-gap:24px;flex-wrap:wrap;padding:26px 0 14px;border-bottom:3px solid var(--rule)}
-.wordmark{font-size:26px;font-weight:800;letter-spacing:-.03em;text-transform:uppercase}
+gap:24px;flex-wrap:wrap;padding:30px 0 16px;border-bottom:1px solid rgba(255,255,255,.35);color:#fff}
+.wordmark{font-family:Georgia,"Times New Roman",serif;font-size:28px;font-weight:400;letter-spacing:.02em;text-transform:uppercase}
 .wordmark sup{font-family:var(--mono);font-size:10px;letter-spacing:.14em;
-font-weight:400;margin-left:8px;color:var(--mut)}
+font-weight:400;margin-left:8px;color:rgba(255,255,255,.75)}
 .mast-meta{text-align:right;font-family:var(--mono);font-size:11px;
-letter-spacing:.1em;text-transform:uppercase;color:var(--mut);line-height:1.9}
-.mast-meta b{color:var(--ink)}
+letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.75);line-height:1.9}
+.mast-meta b{color:#fff}
 .verdict{display:grid;grid-template-columns:1fr 300px;gap:48px;
-padding:44px 40px 40px;background:var(--ink);color:var(--paper);margin-top:28px}
-.verdict .micro{color:var(--faint)}.verdict .micro b{color:var(--paper)}
-.verdict .lede{color:var(--paper)}.verdict .note{color:var(--hair)}
-.verdict .readout{border-color:var(--paper)}
-.verdict .readout .row{border-color:#3a382f}
-.verdict .readout dt{color:var(--faint)}
-.verdict .connector figcaption{color:var(--faint)}
-.verdict .connector figcaption b{color:var(--paper)}
+padding:52px 0 44px;color:#fff}
+.verdict .micro{color:rgba(255,255,255,.7)}.verdict .micro b{color:#fff}
+.verdict .lede{color:#fff}.verdict .note{color:rgba(255,255,255,.75)}
+.verdict .readout{background:#fff;color:var(--ink);border:0}
+.verdict .readout .row{border-color:var(--hair)}
+.verdict .readout dt{color:var(--mut)}
+.verdict .readout .micro{color:var(--mut)}
+.verdict .connector figcaption{color:rgba(255,255,255,.7)}
+.verdict .connector figcaption b{color:#fff}
 @media(max-width:820px){.verdict{grid-template-columns:1fr}}
 .verdict h1{margin:14px 0 18px;font-family:Georgia,"Times New Roman",serif;
 font-size:clamp(48px,6.4vw,80px);line-height:.98;letter-spacing:-.015em;
@@ -52,7 +53,7 @@ font-weight:400;text-transform:uppercase}
 .verdict h1 .fail{color:var(--orange)}
 .lede{font-size:18px;line-height:1.5;max-width:34em;margin:0}
 .note{margin:18px 0 0;font-size:13px;color:var(--mut);max-width:38em}
-.readout{border:1px solid var(--rule);padding:18px 20px 14px;align-self:start}
+.readout{border:1px solid var(--rule);background:#fff;color:var(--ink);padding:18px 20px 14px;align-self:start}
 .readout .big{font-family:var(--mono);font-size:52px;line-height:1;
 letter-spacing:-.04em;font-variant-numeric:tabular-nums}
 .readout .big small{font-size:20px;color:var(--mut)}
@@ -64,7 +65,7 @@ font-family:var(--mono);font-size:12px}
 font-size:10.5px;padding-top:2px}
 .readout dd{margin:0;font-weight:700;text-align:right}
 .readout dd.fail{color:var(--orange)}
-section{padding:40px 0 8px}
+section{background:#fff;color:var(--ink);padding:34px 36px 30px;margin-top:28px}
 .sec-head{display:grid;grid-template-columns:64px 1fr 320px;gap:24px;
 align-items:baseline;border-top:3px solid var(--rule);padding-top:14px;margin-bottom:8px}
 @media(max-width:820px){.sec-head{grid-template-columns:48px 1fr}
@@ -116,8 +117,8 @@ font-variant-numeric:tabular-nums}
 .connector figcaption{font-family:var(--mono);font-size:10.5px;
 letter-spacing:.14em;text-transform:uppercase;color:var(--mut);line-height:2}
 .connector figcaption b{color:var(--ink)}
-footer{margin-top:56px;border-top:3px solid var(--rule);padding-top:16px;
-display:grid;grid-template-columns:1fr 280px;gap:32px;font-size:13px;color:var(--mut)}
+footer{margin-top:48px;border-top:1px solid rgba(255,255,255,.35);padding-top:16px;color:rgba(255,255,255,.8);
+display:grid;grid-template-columns:1fr 280px;gap:32px;font-size:13px}
 @media(max-width:820px){footer{grid-template-columns:1fr}}
 footer .fn{font-family:var(--mono);font-size:11px;line-height:2;text-align:right}
 .empty{border:1px solid var(--hair);padding:16px 18px;font-size:14px;color:var(--mut)}
@@ -129,22 +130,35 @@ tbody tr:hover td{background:none;color:var(--ink)}}
 """
 
 
-def connector_svg(stroke: str = "#141310") -> str:
-    """Signature element: Type-2 connector pin diagram, pure line-art."""
-    pins = [(70, 52, "PE"), (38, 78, "N"), (102, 78, "L1"), (38, 112, "L2"),
-            (102, 112, "L3"), (56, 138, "PP"), (84, 138, "CP")]
+def connector_svg(stroke: str = "#ffffff") -> str:
+    """Signature: Type-2 connector engraved line-art, radiating rays."""
+    import math
+    rays = []
+    for i in range(36):
+        a = math.radians(i * 10)
+        r1, r2 = 62, 118 if i % 2 == 0 else 96
+        x1, y1 = 110 + r1 * math.cos(a), 110 + r1 * math.sin(a)
+        x2, y2 = 110 + r2 * math.cos(a), 110 + r2 * math.sin(a)
+        rays.append(f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" '
+                    f'y2="{y2:.1f}" stroke="{stroke}" stroke-width="1"/>')
+    pins = [(110, 78, "PE"), (84, 98, "N"), (136, 98, "L1"), (84, 126, "L2"),
+            (136, 126, "L3"), (98, 148, "PP"), (122, 148, "CP")]
     circles = "".join(
-        f'<circle cx="{x}" cy="{y}" r="11" fill="none" stroke="{stroke}" stroke-width="1.5"/>'
-        f'<text x="{x}" y="{y + 3.5}" text-anchor="middle" font-family="monospace" '
-        f'font-size="8.5" fill="{stroke}">{label}</text>'
-        for x, y, label in pins
-    )
+        f'<circle cx="{x}" cy="{y}" r="10" fill="none" stroke="{stroke}" stroke-width="1.5"/>'
+        f'<text x="{x}" y="{y + 3}" text-anchor="middle" font-family="monospace" '
+        f'font-size="8" fill="{stroke}">{label}</text>'
+        for x, y, label in pins)
+    hatch = "".join(
+        f'<line x1="{66 + i * 7}" y1="168" x2="{60 + i * 7}" y2="182" '
+        f'stroke="{stroke}" stroke-width="1"/>' for i in range(14))
     return (
-        f'<svg width="140" height="172" viewBox="0 0 140 172" role="img" '
-        'aria-label="Type 2 connector pin diagram">'
-         f'<path d="M34 8 h72 l20 26 v84 q0 46 -56 46 q-56 0 -56 -46 V34 z" fill="none" stroke="{stroke}" stroke-width="2"/>'
-        f"{circles}</svg>"
-    )
+        f'<svg width="220" height="220" viewBox="0 0 220 220" role="img" '
+        'aria-label="Type 2 connector, engraved line art with radiating lines">'
+        + "".join(rays)
+        + f'<circle cx="110" cy="110" r="62" fill="none" stroke="{stroke}" stroke-width="1"/>'
+        + f'<path d="M82 52 h56 l16 20 v66 q0 38 -44 38 q-44 0 -44 -38 V72 z" '
+          f'fill="none" stroke="{stroke}" stroke-width="2"/>'
+        + circles + hatch + "</svg>")
 
 
 def mark(ok: bool, ok_text: str, fail_text: str) -> str:

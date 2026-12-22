@@ -6,12 +6,13 @@ All notable changes to ChargeFuzz. Dates are when the work landed.
 
 - v1.1.0 UI rejected as AI-generated-looking (aurora mesh, glass cards,
   glowing pills, gradient text). All of it removed.
-- New shared design system: flat warm paper + ink black + safety orange
-  for failures only; serif display headlines; numbered sections; ruled
-  tables (attack matrix, findings, SS 722 checklist); PoC frame
-  transcripts; flat ink benchmark bars; line-art Type-2 connector pin
-  diagram as the single signature element. Instant black/white hover
-  inversion, no animation theatre.
+- New shared design system in the Hermes language: saturated cobalt flat
+  field, huge serif display headlines, engraved radiating line-art Type-2
+  connector, tiny mono labels, white slabs for data (attack matrix,
+  findings, SS 722 checklist), PoC frame transcripts, flat ink benchmark
+  bars. Safety orange only on failures. Instant hover inversion, no
+  animation theatre. (First redo attempt was a paper/orange datasheet;
+  rejected against the Hermes reference and pivoted.)
 - Dashboard and HTML report rebuilt on it; endpoints unchanged.
   94 tests passing. Banned-element grep (gradient/aurora/glass/glow/
   shimmer/purple palette) returns zero.

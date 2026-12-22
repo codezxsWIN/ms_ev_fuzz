@@ -351,7 +351,7 @@ def render_html(data):
     <h1>{verdict}</h1>
     <p class="lede">{lede}</p>
     {note_html}
-    <figure class="connector" style="margin:0">{connector_svg("#f4f1ea")}
+    <figure class="connector" style="margin:0">{connector_svg()}
       <figcaption><b>Fig. 0</b> — Type 2 inlet, pin side<br>
       PE · N · L1 L2 L3 · PP · CP<br>
       The protocol behind the pins is the test surface.</figcaption>
